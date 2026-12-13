@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { FeedbackForm } from "@/components/FeedbackForm";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/feedback" },
   title: "Send feedback",
   description: "Tell the people who make Side by Side what you liked and what got in the way. It takes a few seconds.",
 };

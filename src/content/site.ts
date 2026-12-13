@@ -19,7 +19,8 @@
 export const site = {
   name: "Side by Side",
   tagline: "A photo booth that works from anywhere.",
-  description: "Make a photo-booth strip on your phone or laptop, together or with someone far away. Download it or print it at home. Free, no account needed.",
+  description:
+    "Free online photo booth: make photo-booth strips on your phone or laptop, together or with someone far away. Download them or print at true 2×6 size. No app, no account needed.",
 
   home: {
     hero: {

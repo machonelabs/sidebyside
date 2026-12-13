@@ -16,6 +16,7 @@ import { FREE_ALBUM_STRIPS, PRO_PRICE } from "@/lib/pricing";
 import { TEXT_FONTS } from "@/lib/text";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/pro" },
   title: "Pro unlock",
   description: `Every layout, frame and font for ${PRO_PRICE}, paid once. No subscription, nothing renews.`,
 };

@@ -34,6 +34,15 @@ export function SiteFooter() {
               <Link href="/booth">Open the booth</Link>
             </li>
             <li>
+              <Link href="/online-photo-booth">Online photo booth</Link>
+            </li>
+            <li>
+              <Link href="/long-distance-photo-booth">Long-distance photo booth</Link>
+            </li>
+            <li>
+              <Link href="/photo-strip-maker">Photo strip maker</Link>
+            </li>
+            <li>
               <Link href="/poses">Pose ideas</Link>
             </li>
             <li>

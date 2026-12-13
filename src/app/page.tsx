@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { GUIDES } from "@/content/guides";
 import { FrameSwatch } from "@/components/booth/FramePanel";
 import { Photo } from "@/components/Photo";
 import { PlanTable } from "@/components/PlanTable";
@@ -24,11 +27,62 @@ const values = {
 };
 const t = (s: string) => fill(s, values);
 
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+const base = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://machonelabs.com/#organization",
+      name: "Mach One Labs",
+      url: "https://machonelabs.com",
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${base}/#website`,
+      url: `${base}/`,
+      name: "Side by Side",
+      alternateName: ["Side by Side photo booth", "SidebySide"],
+      publisher: { "@id": "https://machonelabs.com/#organization" },
+    },
+    {
+      "@type": "WebApplication",
+      "@id": `${base}/#app`,
+      name: "Side by Side",
+      url: `${base}/`,
+      description: site.description,
+      applicationCategory: "MultimediaApplication",
+      applicationSubCategory: "Online photo booth",
+      operatingSystem: "Any (runs in a web browser)",
+      browserRequirements: "Requires a camera for taking photos; works in Chrome, Safari, Edge and Firefox.",
+      isAccessibleForFree: true,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      featureList: [
+        "Photo-booth countdown with retakes",
+        "Shared booths for two people in different places",
+        `${LAYOUTS.length} layouts and ${FRAMES.length} frames`,
+        "Captions and dates",
+        "Print at true 2×6 size on 4×6, Letter or A4",
+        "Installable as an app (PWA)",
+      ],
+      image: `${base}/og.jpg`,
+      creator: { "@id": "https://machonelabs.com/#organization" },
+    },
+    {
+      "@type": "FAQPage",
+      mainEntity: copy.faq.items.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: t(f.a) } })),
+    },
+  ],
+};
+
 export default function Home() {
   const drop = framesInDrop(CURRENT_DROP.id);
 
   return (
     <>
+      <JsonLd data={structuredData} />
       {/* Intro */}
       <section className="page hero" aria-labelledby="hero-title">
         <div>
@@ -218,6 +272,20 @@ export default function Home() {
             </Link>
           </div>
         </div>
+      </section>
+
+      {/* Guides for the main ways people search for this */}
+      <section className="page block" aria-labelledby="guides-title">
+        <div className="block-head">
+          <h2 id="guides-title">Guides</h2>
+        </div>
+        <ul className="guide-links">
+          {GUIDES.map((g) => (
+            <li key={g.slug}>
+              <Link href={`/${g.slug}`}>{g.h1}</Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* Questions: heading on the left, answers on the right */}

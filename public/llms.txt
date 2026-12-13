@@ -1,0 +1,16 @@
+# Side by Side
+
+> Side by Side is a free online photo booth that runs in the browser on any phone or laptop. People make photo-booth strips together on one device, or from far apart: each person fills their half of the strip from their own phone through a private link. Strips can be downloaded or printed at true 2×6 size (two strips on a 4×6 print, or on Letter/A4). No app or account needed. Made by Mach One Labs (https://machonelabs.com).
+
+Privacy: on one device, photos never leave the browser. Shared (long-distance) booths store photos privately for 24 hours, then delete them. Pro is an optional one-time unlock (more layouts, frames and fonts), not a subscription.
+
+## Pages
+
+- [Home](https://sidebyside.machonelabs.com/)
+- [Open the booth](https://sidebyside.machonelabs.com/booth)
+- [Free online photo booth](https://sidebyside.machonelabs.com/online-photo-booth)
+- [Long-distance photo booth for couples and friends](https://sidebyside.machonelabs.com/long-distance-photo-booth)
+- [Photo strip maker (printable 2×6 strips)](https://sidebyside.machonelabs.com/photo-strip-maker)
+- [Photo-booth pose ideas](https://sidebyside.machonelabs.com/poses)
+- [Pro](https://sidebyside.machonelabs.com/pro)
+- [Privacy](https://sidebyside.machonelabs.com/privacy)

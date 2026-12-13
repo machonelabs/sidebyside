@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/privacy" },
   title: "Privacy & your photos",
   description: "Exactly what happens to your photos on Side by Side, in plain language.",
 };

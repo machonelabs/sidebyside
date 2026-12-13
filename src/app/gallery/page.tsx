@@ -3,6 +3,7 @@ import Link from "next/link";
 import { GalleryWall } from "@/components/GalleryWall";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/gallery" },
   title: "Gallery",
   description: "Photo strips made in the booth. Shared strips are opt-in, and the people in them can take them down anytime.",
 };

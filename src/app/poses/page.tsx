@@ -5,6 +5,7 @@ import { PoseRoulette } from "@/components/PoseRoulette";
 import { isFreeGuide, POSE_GROUPS, POSE_SEQUENCES, posesInGroup } from "@/lib/poses";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/poses" },
   title: "How to pose",
   description: "Photo-booth pose ideas for solo shots, couples, friends and long-distance strips, plus four-frame stories to shoot in order.",
 };

@@ -7515,3 +7515,15 @@ dialog.qr-viewer::backdrop {
     height: 60dvh;
   }
 }
+
+/* Home: links to the guide pages */
+.guide-links {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.guide-links a {
+  font-size: 1.05rem;
+}
