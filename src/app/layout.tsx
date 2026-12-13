@@ -101,7 +101,13 @@ const CLERK_APPEARANCE = {
 function AccountShell({ children }: { children: React.ReactNode }) {
   if (!ACCOUNTS_ENABLED) return <>{children}</>;
   return (
-    <ClerkProvider afterSignOutUrl={SIGNED_OUT_URL} appearance={CLERK_APPEARANCE}>
+    <ClerkProvider
+      afterSignOutUrl={SIGNED_OUT_URL}
+      // The Clerk instance's home is machonelabs.com; without these, a sign-in with no return address lands there.
+      signInFallbackRedirectUrl="/me"
+      signUpFallbackRedirectUrl="/me"
+      appearance={CLERK_APPEARANCE}
+    >
       <ClerkAccountBridge>{children}</ClerkAccountBridge>
       <Suspense fallback={null}>
         <SignedOutReset />
