@@ -5,7 +5,7 @@ import { topicLabel } from "@/lib/feedbackTopics";
 import type { KV } from "./kv";
 
 /** Where feedback is emailed. Override with FEEDBACK_TO_EMAIL. */
-export const FEEDBACK_TO = process.env.FEEDBACK_TO_EMAIL?.trim() || "sales@machonelabs.com";
+export const FEEDBACK_TO = process.env.FEEDBACK_TO_EMAIL?.trim() || "feedback.sidebyside@machonelabs.com";
 /**
  * Resend's shared test sender works without a verified domain, but only to the
  * email address that owns the Resend account. Once you verify your domain, set
