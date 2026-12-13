@@ -88,10 +88,10 @@ openssl rand -base64 48
 > | Stripe | ✓ Key, price ID and webhook secret set. Confirm the webhook URL with the Setup check |
 > | Photo storage (Blob) | ✓ Private store connected |
 > | Clerk | ✓ Keys connected with the right names (development instance) |
-> | Resend | ½: `RESEND_API_KEY` set; domain `sidebyside.mhuzaifa.dev` not verified yet (4b.9) |
+> | Resend | ½: `RESEND_API_KEY` set; domain `sidebyside.machonelabs.com` not verified yet (4b.9) |
 > | `LICENSE_SECRET`, `ADMIN_PASSWORD`, `CRON_SECRET` | ✓ Set |
-> | `NEXT_PUBLIC_APP_URL` | ✓ Set to `https://sidebyside.mhuzaifa.dev` for Production. Takes effect on the next deploy |
-> | `sidebyside.mhuzaifa.dev` | ✓ DNS and HTTPS working |
+> | `NEXT_PUBLIC_APP_URL` | ✓ Set to `https://sidebyside.machonelabs.com` for Production. Takes effect on the next deploy |
+> | `sidebyside.machonelabs.com` | ✓ DNS and HTTPS working |
 
 - [x] **4.1** Create a repository on GitHub and push this project to it.
   - The `.env.local` file is ignored by git, so your secrets stay out.
@@ -118,26 +118,26 @@ openssl rand -base64 48
   - **Android:** menu, then **Install app**.
 
   It should open like a real app.
-- [ ] **4.10** Check everything at once: open `https://sidebyside.mhuzaifa.dev/admin`, sign in, and press **Run check** under **Setup check**.
+- [ ] **4.10** Check everything at once: open `https://sidebyside.machonelabs.com/admin`, sign in, and press **Run check** under **Setup check**.
   - Every line should show a green ✓. Each line that isn't green says what to fix.
   - It checks the site address, storage, the database, Stripe (including the webhook address) and the secrets. It never shows a secret's value.
 
-## Part 4a: Put the site on sidebyside.mhuzaifa.dev (10 minutes)
+## Part 4a: Put the site on sidebyside.machonelabs.com (10 minutes)
 
-Your domain's DNS is at **Cloudflare** (the main `mhuzaifa.dev` already points to Vercel), so the record is added there.
+Your domain's DNS is at **Cloudflare** (the main `machonelabs.com` already points to Vercel), so the record is added there.
 
-- [x] **4a.1** `sidebyside.mhuzaifa.dev` is added to the Vercel project (done for you).
-- [x] **4a.2** In Cloudflare, open `mhuzaifa.dev`, then **DNS → Records → Add record**:
+- [x] **4a.1** `sidebyside.machonelabs.com` is added to the Vercel project (done for you).
+- [x] **4a.2** In Cloudflare, open `machonelabs.com`, then **DNS → Records → Add record**:
   - **Type:** CNAME
   - **Name:** `sidebyside`
   - **Target:** `711ba1e167391f73.vercel-dns-017.com` (the value Vercel recommends; `cname.vercel-dns.com` also works)
   - **Proxy status:** turn the orange cloud **off** (grey, "DNS only"). Vercel needs to see the traffic directly to issue the HTTPS certificate.
 - [x] **4a.3** Back in Vercel's **Domains** page, wait until the domain shows **Valid Configuration**. This usually takes a few minutes.
-- [ ] **4a.4** `NEXT_PUBLIC_APP_URL` is already set to `https://sidebyside.mhuzaifa.dev` for Production (done for you). Once the domain works, **Redeploy**.
+- [ ] **4a.4** `NEXT_PUBLIC_APP_URL` is already set to `https://sidebyside.machonelabs.com` for Production (done for you). Once the domain works, **Redeploy**.
   - It must be redeployed: this address is built into the pages, share links, Stripe return links and the credit line on free strips.
   - For **Preview**, either leave it out or use the preview address. Otherwise preview share links point at the live site.
-- [ ] **4a.5** Optional: keep only one address. In **Domains**, set the old `….vercel.app` address to **redirect** to `sidebyside.mhuzaifa.dev`.
-- [ ] **4a.6** Run the **Setup check** (4.10) from `https://sidebyside.mhuzaifa.dev/admin`. **Site address** should be green.
+- [ ] **4a.5** Optional: keep only one address. In **Domains**, set the old `….vercel.app` address to **redirect** to `sidebyside.machonelabs.com`.
+- [ ] **4a.6** Run the **Setup check** (4.10) from `https://sidebyside.machonelabs.com/admin`. **Site address** should be green.
 
 ## Part 4b: Turn on accounts and feedback emails (20 minutes)
 
@@ -155,9 +155,9 @@ Your domain's DNS is at **Cloudflare** (the main `mhuzaifa.dev` already points t
   - Open **My album** and check it's there.
   - Delete it.
   - Pick a layout, frame and caption in the booth, then **sign out** from your profile picture. You should land on the home page; open the booth again and your choices are back (photos are cleared on purpose).
-- [ ] **4b.5** Before launch, switch Clerk to a **production instance** with the domain `sidebyside.mhuzaifa.dev`.
+- [ ] **4b.5** Before launch, switch Clerk to a **production instance** with the domain `sidebyside.machonelabs.com`.
   - Clerk lists a few CNAME records (for example `clerk.sidebyside`). Add each one in **Cloudflare** with the orange cloud **off**.
-  - Put the production keys (`pk_live_…`, `sk_live_…`) in Vercel for Production and redeploy. The site already allows `clerk.sidebyside.mhuzaifa.dev`.
+  - Put the production keys (`pk_live_…`, `sk_live_…`) in Vercel for Production and redeploy. The site already allows `clerk.sidebyside.machonelabs.com`.
 
 ### Feedback emails (Resend): sends "Rate us" feedback to appliedinnovationlabs@gmail.com
 
@@ -167,9 +167,9 @@ Your domain's DNS is at **Cloudflare** (the main `mhuzaifa.dev` already points t
 - [ ] **4b.8** Test it:
   - On the site, click **★ Rate us** (bottom-right), pick some stars and send.
   - Check your inbox. Look in spam the first time.
-- [ ] **4b.9** Later (recommended): in Resend, go to **Domains** and add `sidebyside.mhuzaifa.dev`.
+- [ ] **4b.9** Later (recommended): in Resend, go to **Domains** and add `sidebyside.machonelabs.com`.
   - Add the records Resend shows in **Cloudflare**, with the orange cloud off.
-  - Then set `FEEDBACK_FROM_EMAIL` to `Side by Side <feedback@sidebyside.mhuzaifa.dev>` and redeploy.
+  - Then set `FEEDBACK_FROM_EMAIL` to `Side by Side <feedback@sidebyside.machonelabs.com>` and redeploy.
   - This makes delivery more reliable, and lets feedback go to any address.
 - [ ] Feedback is also saved even if email fails. You can read it at `/api/admin/feedback` while signed in to `/admin`.
 
@@ -185,7 +185,7 @@ The full guide with pictures-in-words is in **STRIPE_SETUP.md**. The short versi
   - Set **Checkout Sessions** to **Write**. Leave everything else as None.
   - Copy the key (starts with `rk_test_`).
 - [ ] **5.5** Open **Developers → Webhooks → Add endpoint**.
-  - URL: `https://sidebyside.mhuzaifa.dev/api/stripe/webhook`
+  - URL: `https://sidebyside.machonelabs.com/api/stripe/webhook`
   - Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`
   - Save, then copy the **Signing secret** (starts with `whsec_`).
 - [ ] **5.6** In Vercel, add these environment variables:
@@ -266,7 +266,7 @@ for the error message.
   - The browser tab shows the two leaning photo strips.
   - On your phone, remove the old home-screen app and add it again to get the new icon.
 - [ ] **7.4c** **Check the Gallery photos:** each one under **Couples, friends and families** shows its photographer and licence. If you swap or add any, follow the steps at the bottom of `PHOTOS.md`.
-- [ ] **7.5** Your domain is `sidebyside.mhuzaifa.dev` (Part 4a). If you made the Stripe webhook before moving to it, change the webhook URL in Stripe to `https://sidebyside.mhuzaifa.dev/api/stripe/webhook`. The **Setup check** shows a red ✕ until it matches.
+- [ ] **7.5** Your domain is `sidebyside.machonelabs.com` (Part 4a). If you made the Stripe webhook before moving to it, change the webhook URL in Stripe to `https://sidebyside.machonelabs.com/api/stripe/webhook`. The **Setup check** shows a red ✕ until it matches.
 - [ ] **7.6** **In Stripe settings:**
   - Add your logo under **Branding**.
   - Turn on receipt emails under **Customer emails**.
@@ -312,7 +312,7 @@ Other wording:
 - [ ] **Launch price** (optional)
   - Set `NEXT_PUBLIC_PRO_REGULAR_PRICE_LABEL` (e.g. `$7.99`) in Vercel. The site then shows it crossed out next to your real price.
   - **Only do this if you'll really raise the price to that amount later.** Otherwise it's misleading.
-- [ ] **Credit line:** free strips print a small "made with Side by Side · sidebyside.mhuzaifa.dev" line, which also advertises you. It takes its address from `NEXT_PUBLIC_APP_URL` (Part 4a).
+- [ ] **Credit line:** free strips print a small "made with Side by Side · sidebyside.machonelabs.com" line, which also advertises you. It takes its address from `NEXT_PUBLIC_APP_URL` (Part 4a).
 - [ ] **Shared booths:** if either person has Pro, both get Pro features in that booth. Mention this when you post about the app.
 - [ ] **Pose guide:** everyone gets 2 free tries, then it's Pro. Show it off in a short screen recording; it sells Pro better than a description.
 - [ ] **Pro looks:** Digicam, Night flash, Disposable and Film 35 are popular right now. Use them in your example strips.

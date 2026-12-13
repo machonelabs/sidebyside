@@ -18,7 +18,7 @@ export function configChecks(e: Env, requestHost: string): SetupCheck[] {
   try {
     appHost = appUrl ? new URL(appUrl).host : "";
   } catch {}
-  if (!appUrl) add("Site address", "missing", "Set NEXT_PUBLIC_APP_URL to https://sidebyside.mhuzaifa.dev");
+  if (!appUrl) add("Site address", "missing", "Set NEXT_PUBLIC_APP_URL to https://sidebyside.machonelabs.com");
   else if (!appHost || appUrl.endsWith("/") || !(appUrl.startsWith("https://") || appHost.startsWith("localhost")))
     add("Site address", "warn", `NEXT_PUBLIC_APP_URL is "${appUrl}". Use https:// and no / at the end.`);
   else if (appHost !== requestHost)
