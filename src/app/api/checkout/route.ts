@@ -4,25 +4,32 @@ import { parsePriceLabel, PRO_PRICE } from "@/lib/pricing";
 import { currentUserId } from "@/server/user";
 import { appOrigin, guardMutation, handle, HttpError, json } from "@/server/http";
 import { LIMITS } from "@/server/ratelimit";
-import { getStripe, PRO_PRODUCT_TAG } from "@/server/stripe";
+import { APP_TAG, getStripe, proPriceId, PRO_PRODUCT_TAG } from "@/server/stripe";
 
 /** Starts a Stripe Checkout for the one-time Pro unlock. Card details never touch our servers. */
 export const POST = handle(async (req: Request) => {
   await guardMutation(req, LIMITS.checkout);
-  const price = parsePriceLabel(PRO_PRICE);
-  if (!price) throw new HttpError(503, "Payments aren't set up yet. Please check back soon.");
+  // Charge the price that lives in Stripe (lookup key). The label fallback only applies before a Stripe price exists.
+  const priceId = await proPriceId();
+  const fallback = priceId ? null : parsePriceLabel(PRO_PRICE);
+  if (!priceId && !fallback) throw new HttpError(503, "Payments aren't set up yet. Please check back soon.");
   const origin = appOrigin(req);
+  const metadata = { app: APP_TAG, product: PRO_PRODUCT_TAG };
   const session = await getStripe().checkout.sessions.create({
     mode: "payment",
     line_items: [
-      {
-        price_data: { currency: price.currency, unit_amount: price.cents, product_data: { name: "Side by Side Pro" } },
-        quantity: 1,
-      },
+      priceId
+        ? { price: priceId, quantity: 1 }
+        : {
+            price_data: { currency: fallback!.currency, unit_amount: fallback!.cents, product_data: { name: "Side by Side Pro" } },
+            quantity: 1,
+          },
     ],
     allow_promotion_codes: true,
-    metadata: { product: PRO_PRODUCT_TAG },
-    payment_intent_data: { metadata: { product: PRO_PRODUCT_TAG } },
+    automatic_tax: { enabled: process.env.STRIPE_AUTOMATIC_TAX === "true" },
+    client_reference_id: (await currentUserId()) ?? undefined,
+    metadata,
+    payment_intent_data: { metadata, statement_descriptor_suffix: "SIDEBYSIDE" },
     success_url: `${origin}/api/pro/claim?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/pro?cancelled=1`,
     custom_text: { submit: { message: "One-time payment. All sales are final and there are no refunds." } },

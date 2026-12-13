@@ -68,7 +68,37 @@ const securityHeaders = [
   ...(isDev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" }]),
 ];
 
-const nextConfig: NextConfig = {
+/**
+ * The Pro price comes from Stripe: the active one-time price with lookup key
+ * STRIPE_PRO_PRICE_LOOKUP_KEY (default "sidebyside_pro"). It's read once per build and
+ * exposed as NEXT_PUBLIC_PRO_PRICE_LABEL, so every page shows exactly what checkout charges.
+ * Changing the price in Stripe triggers a redeploy (Stripe webhook → Vercel deploy hook).
+ * If Stripe can't be reached, the NEXT_PUBLIC_PRO_PRICE_LABEL env var is used as a fallback.
+ */
+async function stripePriceLabel(): Promise<string | null> {
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!key) return null;
+  const lookup = process.env.STRIPE_PRO_PRICE_LOOKUP_KEY || "sidebyside_pro";
+  try {
+    const res = await fetch(
+      `https://api.stripe.com/v1/prices?active=true&limit=1&lookup_keys[]=${encodeURIComponent(lookup)}`,
+      { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(8000) },
+    );
+    if (!res.ok) throw new Error(`Stripe ${res.status}`);
+    const body = (await res.json()) as { data?: { unit_amount: number | null; currency: string }[] };
+    const price = body.data?.[0];
+    if (!price?.unit_amount) throw new Error(`no active price with lookup key "${lookup}"`);
+    const amount = (price.unit_amount / 100).toFixed(2);
+    const symbol: Record<string, string> = { usd: "$", eur: "€", gbp: "£" };
+    const cur = price.currency.toLowerCase();
+    return symbol[cur] ? `${symbol[cur]}${amount}` : `${amount} ${cur.toUpperCase()}`;
+  } catch (err) {
+    console.warn(`[pricing] Couldn't read the Pro price from Stripe, using NEXT_PUBLIC_PRO_PRICE_LABEL instead: ${(err as Error).message}`);
+    return null;
+  }
+}
+
+const baseConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
@@ -93,4 +123,9 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default async function config(): Promise<NextConfig> {
+  const label = (await stripePriceLabel()) ?? process.env.NEXT_PUBLIC_PRO_PRICE_LABEL;
+  if (!label) return baseConfig;
+  process.env.NEXT_PUBLIC_PRO_PRICE_LABEL = label;
+  return { ...baseConfig, env: { ...baseConfig.env, NEXT_PUBLIC_PRO_PRICE_LABEL: label } };
+}
