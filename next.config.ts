@@ -11,7 +11,22 @@ const appHost = (() => {
     return "";
   }
 })();
-const clerkHosts = clerkOn ? ` https://*.clerk.accounts.dev https://*.protect.clerk.com${appHost ? ` https://clerk.${appHost}` : ""}` : "";
+/** The publishable key encodes Clerk's Frontend API host (e.g. clerk.machonelabs.com) as base64. */
+const clerkFrontendHost = (() => {
+  try {
+    const key = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "";
+    const encoded = key.split("_").slice(2).join("_");
+    const host = Buffer.from(encoded, "base64").toString("utf8").replace(/\$$/, "");
+    return /^[a-z0-9.-]+$/i.test(host) ? host : "";
+  } catch {
+    return "";
+  }
+})();
+const clerkCustomHosts = [clerkFrontendHost, appHost ? `clerk.${appHost}` : ""]
+  .filter((h, i, all) => h && !h.endsWith(".clerk.accounts.dev") && all.indexOf(h) === i)
+  .map((h) => ` https://${h}`)
+  .join("");
+const clerkHosts = clerkOn ? ` https://*.clerk.accounts.dev https://*.protect.clerk.com${clerkCustomHosts}` : "";
 /** Clerk's bot protection checks the connection on a few extra ports of its own domain. */
 const clerkProbe = clerkOn ? " https://*.protect.clerk.com:*" : "";
 
