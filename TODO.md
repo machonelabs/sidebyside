@@ -159,9 +159,9 @@ Your domain's DNS is at **Cloudflare** (the main `machonelabs.com` already point
   - Clerk lists a few CNAME records (for example `clerk.sidebyside`). Add each one in **Cloudflare** with the orange cloud **off**.
   - Put the production keys (`pk_live_…`, `sk_live_…`) in Vercel for Production and redeploy. The site already allows `clerk.sidebyside.machonelabs.com`.
 
-### Feedback emails (Resend): sends "Rate us" feedback to appliedinnovationlabs@gmail.com
+### Feedback emails (Resend): sends "Rate us" feedback to sales@machonelabs.com
 
-- [ ] **4b.6** Sign up at <https://resend.com> **using appliedinnovationlabs@gmail.com**.
+- [ ] **4b.6** Sign up at <https://resend.com> **using sales@machonelabs.com**.
   - Until you verify a domain, Resend can only email the address you signed up with.
 - [ ] **4b.7** Resend is installed on your Vercel team but **not connected to the photobooth project**. In Vercel, open the Resend integration, then **Connect Project → photobooth**, with no prefix. Check that `RESEND_API_KEY` appears in the project's environment variables, then redeploy.
 - [ ] **4b.8** Test it:
