@@ -6,6 +6,9 @@ import { appOrigin, guardMutation, handle, HttpError, json } from "@/server/http
 import { LIMITS } from "@/server/ratelimit";
 import { APP_TAG, getStripe, proPriceId, PRO_PRODUCT_TAG } from "@/server/stripe";
 
+/** Set STRIPE_MANAGED_PAYMENTS=false if Managed Payments is turned off in Stripe. */
+const MANAGED = process.env.STRIPE_MANAGED_PAYMENTS !== "false";
+
 /** Starts a Stripe Checkout for the one-time Pro unlock. Card details never touch our servers. */
 export const POST = handle(async (req: Request) => {
   await guardMutation(req, LIMITS.checkout);
@@ -26,13 +29,19 @@ export const POST = handle(async (req: Request) => {
           },
     ],
     allow_promotion_codes: true,
-    automatic_tax: { enabled: process.env.STRIPE_AUTOMATIC_TAX === "true" },
+    // Managed Payments (Stripe as seller of record, handles tax) is on by default. It manages tax and the
+    // checkout text itself, so those options are only sent when it's turned off.
+    ...(MANAGED
+      ? {}
+      : {
+          automatic_tax: { enabled: process.env.STRIPE_AUTOMATIC_TAX === "true" },
+          custom_text: { submit: { message: "One-time payment. All sales are final and there are no refunds." } },
+        }),
     client_reference_id: (await currentUserId()) ?? undefined,
     metadata,
-    payment_intent_data: { metadata, statement_descriptor_suffix: "SIDEBYSIDE" },
+    payment_intent_data: MANAGED ? { metadata } : { metadata, statement_descriptor_suffix: "SIDEBYSIDE" },
     success_url: `${origin}/api/pro/claim?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/pro?cancelled=1`,
-    custom_text: { submit: { message: "One-time payment. All sales are final and there are no refunds." } },
   });
   if (!session.url) throw new HttpError(502, "Stripe didn't return a checkout page.");
   await audit(getKV(), { category: "payment", action: "checkout.started", user: await currentUserId(), target: session.id });
