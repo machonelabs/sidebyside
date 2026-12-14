@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CookieSettings } from "./Analytics";
 import { photos, type SitePhoto } from "@/content/photos";
 import { site } from "@/content/site";
 import { InstallQr } from "./InstallQr";
@@ -65,6 +66,7 @@ export function SiteFooter() {
             <li>
               <Link href="/terms">Terms</Link>
             </li>
+            <CookieSettings />
             <li>
               <Link href="/feedback">Send feedback</Link>
             </li>

@@ -32,6 +32,28 @@ export async function proPriceId(): Promise<string | null> {
   return cachedPrice.id;
 }
 
+/** Launch discount applied to every checkout while it's active in Stripe. */
+export const SALE_PROMO_CODE = process.env.STRIPE_SALE_PROMO_CODE ?? "LAUNCH20";
+
+const promoCache = new Map<string, { id: string | null; at: number }>();
+
+/**
+ * The active Stripe promotion code for this app with that code (e.g. PRODUCTHUNT), or null.
+ * Only codes tagged metadata.app = APP_TAG count, so codes from other apps can't be used here.
+ */
+export async function promotionCodeId(code: string): Promise<string | null> {
+  const clean = code.trim().toUpperCase();
+  if (!/^[A-Z0-9_-]{2,40}$/.test(clean)) return null;
+  const hit = promoCache.get(clean);
+  if (hit && Date.now() - hit.at < 5 * 60_000) return hit.id;
+  const { data } = await getStripe().promotionCodes.list({ code: clean, active: true, limit: 1 });
+  const promo = data[0];
+  const ok = promo && promo.metadata?.app === APP_TAG && (!promo.expires_at || promo.expires_at * 1000 > Date.now());
+  const id = ok ? promo.id : null;
+  promoCache.set(clean, { id, at: Date.now() });
+  return id;
+}
+
 /** Marks our checkouts so the webhook ignores anything else on the Stripe account. */
 export const PRO_PRODUCT_TAG = "sbs_pro_unlock";
 

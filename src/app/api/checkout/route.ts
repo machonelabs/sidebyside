@@ -5,7 +5,7 @@ import { parsePriceLabel, PRO_PRICE } from "@/lib/pricing";
 import { currentUserId } from "@/server/user";
 import { appOrigin, guardMutation, handle, HttpError, json } from "@/server/http";
 import { LIMITS } from "@/server/ratelimit";
-import { APP_TAG, getStripe, proPriceId, PRO_PRODUCT_TAG } from "@/server/stripe";
+import { APP_TAG, getStripe, promotionCodeId, proPriceId, PRO_PRODUCT_TAG, SALE_PROMO_CODE } from "@/server/stripe";
 
 /** Set STRIPE_MANAGED_PAYMENTS=false if Managed Payments is turned off in Stripe. */
 const MANAGED = process.env.STRIPE_MANAGED_PAYMENTS !== "false";
@@ -22,7 +22,16 @@ export const POST = handle(async (req: Request) => {
   const fallback = priceId ? null : parsePriceLabel(PRO_PRICE);
   if (!priceId && !fallback) throw new HttpError(503, "Payments aren't set up yet. Please check back soon.");
   const origin = appOrigin(req);
-  const metadata = { app: APP_TAG, product: PRO_PRODUCT_TAG };
+  // Launch discount: a partner code from the visitor's link (e.g. ?code=PRODUCTHUNT) if it's valid,
+  // otherwise the site-wide launch code. All give the same discount; the code records where buyers came from.
+  const asked = await req
+    .json()
+    .then((b: unknown) => (b && typeof b === "object" && "code" in b && typeof b.code === "string" ? b.code : null))
+    .catch(() => null);
+  const askedId = asked ? await promotionCodeId(asked) : null;
+  const promo = askedId ?? (SALE_PROMO_CODE ? await promotionCodeId(SALE_PROMO_CODE) : null);
+  const promoCode = askedId ? asked!.trim().toUpperCase() : promo ? SALE_PROMO_CODE.toUpperCase() : null;
+  const metadata = { app: APP_TAG, product: PRO_PRODUCT_TAG, ...(promoCode ? { promo: promoCode } : {}) };
   const session = await getStripe().checkout.sessions.create({
     mode: "payment",
     line_items: [
@@ -33,7 +42,8 @@ export const POST = handle(async (req: Request) => {
             quantity: 1,
           },
     ],
-    allow_promotion_codes: true,
+    // Stripe allows either a pre-applied discount or a code box, not both.
+    ...(promo ? { discounts: [{ promotion_code: promo }] } : { allow_promotion_codes: true }),
     // Managed Payments (Stripe as seller of record, handles tax) is on by default. It manages tax and the
     // checkout text itself, so those options are only sent when it's turned off.
     ...(MANAGED

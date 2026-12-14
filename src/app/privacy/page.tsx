@@ -141,10 +141,16 @@ export default function PrivacyPage() {
 
       <h2 id="other">Everything else</h2>
       <ul>
-        <li>Accounts are optional. No ads, no third-party trackers or analytics scripts.</li>
+        <li>Accounts are optional. No ads and no ad tracking.</li>
         <li>
-          Cookies: one to remember Pro on this device, and one for the moderator&apos;s sign-in. Your colour theme is saved in your browser&apos;s local
-          storage.
+          Google Analytics, only if you accept it in the cookie banner. It tells us which pages are visited and from what kind of device, so we
+          can improve the site. Your IP address isn&apos;t stored, Google signals and ad personalisation are off, and your photos are never part of
+          it. If you decline, it isn&apos;t loaded at all. Change your choice any time with Cookie settings at the bottom of every page.
+        </li>
+        <li>
+          Cookies: one to remember Pro on this device, one for the moderator&apos;s sign-in, one that remembers your cookie choice and, if you accept
+          analytics, Google Analytics&apos; own cookies (names starting with _ga, kept up to 14 months). Your colour theme, and a launch code from a
+          link you followed (kept 30 days), are saved in your browser&apos;s local storage.
         </li>
         <li>
           To prevent abuse we count requests per network address for a short time. Addresses are stored only as a scrambled hash and expire within the hour.

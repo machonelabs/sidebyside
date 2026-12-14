@@ -11,6 +11,13 @@ const appHost = (() => {
     return "";
   }
 })();
+/** Google Analytics hosts, only when a measurement ID is set. It loads only after cookie consent. */
+const gaOn = Boolean(process.env.NEXT_PUBLIC_GA_ID);
+const gaHosts = {
+  script: gaOn ? " https://www.googletagmanager.com" : "",
+  connect: gaOn ? " https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com" : "",
+};
+
 /** The publishable key encodes Clerk's Frontend API host (e.g. clerk.machonelabs.com) as base64. */
 const clerkFrontendHost = (() => {
   try {
@@ -39,12 +46,12 @@ const clerkProbe = clerkOn ? " https://*.protect.clerk.com:*" : "";
  */
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}${clerkHosts}${clerkOn ? " https://challenges.cloudflare.com" : ""}`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}${clerkHosts}${clerkOn ? " https://challenges.cloudflare.com" : ""}${gaHosts.script}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' blob: data:${clerkOn ? " https://img.clerk.com" : ""}`,
+  `img-src 'self' blob: data:${clerkOn ? " https://img.clerk.com" : ""}${gaHosts.connect}`,
   "media-src 'self' blob: mediastream:",
   "font-src 'self'",
-  `connect-src 'self'${clerkHosts}${clerkProbe}`,
+  `connect-src 'self'${clerkHosts}${clerkProbe}${gaHosts.connect}`,
   ...(clerkOn ? ["frame-src https://challenges.cloudflare.com"] : []),
   "worker-src 'self' blob:",
   "manifest-src 'self'",
@@ -69,29 +76,67 @@ const securityHeaders = [
 ];
 
 /**
- * The Pro price comes from Stripe: the active one-time price with lookup key
- * STRIPE_PRO_PRICE_LOOKUP_KEY (default "sidebyside_pro"). It's read once per build and
- * exposed as NEXT_PUBLIC_PRO_PRICE_LABEL, so every page shows exactly what checkout charges.
- * Changing the price in Stripe triggers a redeploy (Stripe webhook → Vercel deploy hook).
- * If Stripe can't be reached, the NEXT_PUBLIC_PRO_PRICE_LABEL env var is used as a fallback.
+ * The Pro price comes from Stripe, read once per build:
+ * - the list price: the active price with lookup key STRIPE_PRO_PRICE_LOOKUP_KEY (default "sidebyside_pro")
+ * - an optional launch discount: the active promotion code STRIPE_SALE_PROMO_CODE (default "LAUNCH20"),
+ *   which checkout applies automatically until it expires.
+ * With a discount, the site shows the list price crossed out, the sale price and "x% off".
+ * Changing either in Stripe triggers a redeploy (Stripe webhook → Vercel deploy hook).
+ * If Stripe can't be reached, NEXT_PUBLIC_PRO_PRICE_LABEL is used as a fallback.
  */
-async function stripePriceLabel(): Promise<string | null> {
+interface PriceInfo {
+  label: string;
+  regular: string | null;
+  percent: number | null;
+  endsAt: number | null;
+}
+
+async function stripePricing(): Promise<PriceInfo | null> {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) return null;
   const lookup = process.env.STRIPE_PRO_PRICE_LOOKUP_KEY || "sidebyside_pro";
-  try {
-    const res = await fetch(
-      `https://api.stripe.com/v1/prices?active=true&limit=1&lookup_keys[]=${encodeURIComponent(lookup)}`,
-      { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(8000) },
-    );
-    if (!res.ok) throw new Error(`Stripe ${res.status}`);
-    const body = (await res.json()) as { data?: { unit_amount: number | null; currency: string }[] };
-    const price = body.data?.[0];
-    if (!price?.unit_amount) throw new Error(`no active price with lookup key "${lookup}"`);
-    const amount = (price.unit_amount / 100).toFixed(2);
+  const saleCode = process.env.STRIPE_SALE_PROMO_CODE ?? "LAUNCH20";
+  const get = async <T,>(path: string): Promise<T> => {
+    const res = await fetch(`https://api.stripe.com/v1/${path}`, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error(`Stripe ${res.status} on ${path.split("?")[0]}`);
+    return (await res.json()) as T;
+  };
+  const fmt = (cents: number, currency: string) => {
     const symbol: Record<string, string> = { usd: "$", eur: "€", gbp: "£" };
-    const cur = price.currency.toLowerCase();
+    const amount = (cents / 100).toFixed(2);
+    const cur = currency.toLowerCase();
     return symbol[cur] ? `${symbol[cur]}${amount}` : `${amount} ${cur.toUpperCase()}`;
+  };
+  try {
+    const prices = await get<{ data?: { unit_amount: number | null; currency: string }[] }>(
+      `prices?active=true&limit=1&lookup_keys[]=${encodeURIComponent(lookup)}`,
+    );
+    const price = prices.data?.[0];
+    if (!price?.unit_amount) throw new Error(`no active price with lookup key "${lookup}"`);
+    const list = { label: fmt(price.unit_amount, price.currency), regular: null, percent: null, endsAt: null };
+    if (!saleCode) return list;
+    try {
+      const codes = await get<{ data?: { expires_at: number | null; promotion?: { coupon?: string | null }; coupon?: { id: string } }[] }>(
+        `promotion_codes?active=true&limit=1&code=${encodeURIComponent(saleCode)}`,
+      );
+      const promo = codes.data?.[0];
+      const couponId = promo?.promotion?.coupon ?? promo?.coupon?.id;
+      if (!promo || !couponId || (promo.expires_at && promo.expires_at * 1000 < Date.now())) return list;
+      const coupon = await get<{ percent_off: number | null; amount_off: number | null; valid: boolean }>(`coupons/${encodeURIComponent(couponId)}`);
+      if (!coupon.valid) return list;
+      const off = coupon.percent_off ? Math.round(price.unit_amount * (coupon.percent_off / 100)) : (coupon.amount_off ?? 0);
+      if (off <= 0) return list;
+      const sale = price.unit_amount - off;
+      return {
+        label: fmt(sale, price.currency),
+        regular: list.label,
+        percent: Math.round((off / price.unit_amount) * 100),
+        endsAt: promo.expires_at ? promo.expires_at * 1000 : null,
+      };
+    } catch (err) {
+      console.warn(`[pricing] Couldn't read the launch discount "${saleCode}": ${(err as Error).message}`);
+      return list;
+    }
   } catch (err) {
     console.warn(`[pricing] Couldn't read the Pro price from Stripe, using NEXT_PUBLIC_PRO_PRICE_LABEL instead: ${(err as Error).message}`);
     return null;
@@ -124,8 +169,16 @@ const baseConfig: NextConfig = {
 };
 
 export default async function config(): Promise<NextConfig> {
-  const label = (await stripePriceLabel()) ?? process.env.NEXT_PUBLIC_PRO_PRICE_LABEL;
-  if (!label) return baseConfig;
-  process.env.NEXT_PUBLIC_PRO_PRICE_LABEL = label;
-  return { ...baseConfig, env: { ...baseConfig.env, NEXT_PUBLIC_PRO_PRICE_LABEL: label } };
+  const info = await stripePricing();
+  const values: Record<string, string> = {};
+  const label = info?.label ?? process.env.NEXT_PUBLIC_PRO_PRICE_LABEL;
+  if (label) values.NEXT_PUBLIC_PRO_PRICE_LABEL = label;
+  if (info) {
+    // Stripe decides: an expired or removed discount clears the crossed-out price.
+    values.NEXT_PUBLIC_PRO_REGULAR_PRICE_LABEL = info.regular ?? "";
+    values.NEXT_PUBLIC_PRO_SALE_PERCENT = info.percent ? String(info.percent) : "";
+    values.NEXT_PUBLIC_PRO_SALE_ENDS = info.endsAt ? new Date(info.endsAt).toISOString() : "";
+  }
+  Object.assign(process.env, values);
+  return { ...baseConfig, env: { ...baseConfig.env, ...values } };
 }

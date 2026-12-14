@@ -12,6 +12,7 @@ import type {
   StripSettings,
 } from "@/lib/api-types";
 import type { Crop } from "@/lib/geometry";
+import { partnerCode } from "./partnerCode";
 import { jpegBody, jsonBody, request } from "./request";
 
 export interface StripMeta {
@@ -96,7 +97,7 @@ export const proApi = {
   status: () => request<ProStatus>("/api/pro/status"),
   restore: (code: string) => request<{ pro: true }>("/api/pro/restore", jsonBody("POST", { code })),
   forget: () => request<{ pro: false }>("/api/pro/restore", DELETE),
-  checkout: () => request<{ url: string }>("/api/checkout", { method: "POST" }),
+  checkout: (code: string | null) => request<{ url: string }>("/api/checkout", jsonBody("POST", { code })),
 };
 
 export interface MyData {
@@ -112,7 +113,7 @@ export const myDataApi = {
 };
 
 export async function startCheckout(): Promise<void> {
-  window.location.assign((await proApi.checkout()).url);
+  window.location.assign((await proApi.checkout(partnerCode())).url);
 }
 
 export const poseGuideApi = {
