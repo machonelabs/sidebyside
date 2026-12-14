@@ -136,7 +136,7 @@ export const adminApi = {
   emails: () => request<{ items: AdminEmail[]; sendingEnabled: boolean }>("/api/admin/emails"),
   saveEmail: (key: string, text: EmailText) => request<{ ok: true }>(`/api/admin/emails/${key}`, jsonBody("PUT", text)),
   resetEmail: (key: string) => request<{ ok: true }>(`/api/admin/emails/${key}`, DELETE),
-  previewEmail: (key: string, text: EmailText) => request<{ subject: string; html: string }>(`/api/admin/emails/${key}`, jsonBody("POST", { action: "preview", text })),
+  previewEmail: (key: string, text: EmailText) => request<{ subject: string; html: string; text: string }>(`/api/admin/emails/${key}`, jsonBody("POST", { action: "preview", text })),
   testEmail: (key: string, text: EmailText, to: string) => request<{ ok: true }>(`/api/admin/emails/${key}`, jsonBody("POST", { action: "test", text, to })),
   audit: (q: AuditQuery) => request<{ items: AuditEntry[]; actor: string | null }>(`/api/admin/audit?${auditParams(q)}`),
 };
@@ -152,11 +152,13 @@ export interface EmailText {
 export interface AdminEmail {
   key: string;
   label: string;
+  category: "Account" | "Payments" | "Gallery";
+  stats: { sent30: number; lastSentAt: number | null };
   when: string;
   vars: string[];
   hasButton: boolean;
   hasCode: boolean;
-  text: EmailText & { custom: boolean };
+  text: EmailText & { custom: boolean; updatedAt: number | null };
   defaults: EmailText;
 }
 

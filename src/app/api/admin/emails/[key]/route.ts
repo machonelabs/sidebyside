@@ -56,8 +56,8 @@ export const POST = handle(async (req: Request, { params }: Ctx) => {
   const key = await keyOf(params);
   const { action, text, to } = await readBody(req, actionSchema, "Check the email text.");
   if (action === "preview") {
-    const { subject, html } = renderEmail(buildEmail(key, text, "preview@example.com", "Alex", SAMPLE_VARS));
-    return json({ subject, html });
+    const { subject, html, text: plain } = renderEmail(buildEmail(key, text, "preview@example.com", "Alex", SAMPLE_VARS));
+    return json({ subject, html, text: plain });
   }
   if (!to) throw new HttpError(400, "Enter an address to send the test to.");
   const email = buildEmail(key, text, to, "Alex", SAMPLE_VARS);

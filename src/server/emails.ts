@@ -30,8 +30,11 @@ export interface EmailText {
   buttonLabel: string;
 }
 
+export type EmailCategory = "Account" | "Payments" | "Gallery";
+
 interface Template {
   label: string;
+  category: EmailCategory;
   /** When it's sent, for the admin page. */
   when: string;
   /** Placeholders this email can use, besides {app}. */
@@ -53,6 +56,7 @@ const T = (t: Omit<Template, "defaults"> & { defaults: Omit<EmailText, "enabled"
 
 export const TEMPLATES: Record<EmailKey, Template> = {
   welcome: T({
+    category: "Account",
     label: "Welcome",
     when: "Right after someone creates an account.",
     vars: [],
@@ -66,6 +70,7 @@ export const TEMPLATES: Record<EmailKey, Template> = {
     },
   }),
   accountDeleted: T({
+    category: "Account",
     label: "Account deleted",
     when: "After someone deletes their account.",
     vars: [],
@@ -77,6 +82,7 @@ export const TEMPLATES: Record<EmailKey, Template> = {
     },
   }),
   dataDeleted: T({
+    category: "Account",
     label: "Data deleted",
     when: "After someone uses Delete my data. Their account stays.",
     vars: ["strips"],
@@ -90,6 +96,7 @@ export const TEMPLATES: Record<EmailKey, Template> = {
     },
   }),
   proPurchased: T({
+    category: "Payments",
     label: "Pro purchased (restore code)",
     when: "Once per purchase, right after payment. Sent to the checkout email.",
     vars: ["code", "amount"],
@@ -104,6 +111,7 @@ export const TEMPLATES: Record<EmailKey, Template> = {
     },
   }),
   proRefunded: T({
+    category: "Payments",
     label: "Pro refunded",
     when: "After a full refund switches Pro off.",
     vars: ["code"],
@@ -115,6 +123,7 @@ export const TEMPLATES: Record<EmailKey, Template> = {
     },
   }),
   gallerySubmitted: T({
+    category: "Gallery",
     label: "Gallery submission received",
     when: "When a strip enters the review queue (after everyone pictured agreed).",
     vars: [],
@@ -128,6 +137,7 @@ export const TEMPLATES: Record<EmailKey, Template> = {
     },
   }),
   galleryApproved: T({
+    category: "Gallery",
     label: "Gallery approved",
     when: "When you approve a strip in Moderation.",
     vars: [],
@@ -140,6 +150,7 @@ export const TEMPLATES: Record<EmailKey, Template> = {
     },
   }),
   galleryRejected: T({
+    category: "Gallery",
     label: "Gallery not approved",
     when: "When you reject a strip in Moderation.",
     vars: [],
@@ -155,18 +166,49 @@ export const EMAIL_KEYS = Object.keys(TEMPLATES) as EmailKey[];
 const overrideKey = (k: EmailKey) => `sbs:mailtpl:${k}`;
 
 /** The text in use: the admin's saved version, or the default. */
-export async function emailText(kv: KV, key: EmailKey): Promise<EmailText & { custom: boolean }> {
+export async function emailText(kv: KV, key: EmailKey): Promise<EmailText & { custom: boolean; updatedAt: number | null }> {
   const raw = await kv.get(overrideKey(key));
-  if (!raw) return { ...TEMPLATES[key].defaults, custom: false };
+  if (!raw) return { ...TEMPLATES[key].defaults, custom: false, updatedAt: null };
   try {
-    return { ...TEMPLATES[key].defaults, ...(JSON.parse(raw) as Partial<EmailText>), custom: true };
+    const saved = JSON.parse(raw) as Partial<EmailText> & { updatedAt?: number };
+    const { updatedAt, ...text } = saved;
+    return { ...TEMPLATES[key].defaults, ...text, custom: true, updatedAt: updatedAt ?? null };
   } catch {
-    return { ...TEMPLATES[key].defaults, custom: false };
+    return { ...TEMPLATES[key].defaults, custom: false, updatedAt: null };
   }
 }
 
 export async function saveEmailText(kv: KV, key: EmailKey, text: EmailText): Promise<void> {
-  await kv.set(overrideKey(key), JSON.stringify(text));
+  const { enabled, subject, body, after, buttonLabel } = text;
+  await kv.set(overrideKey(key), JSON.stringify({ enabled, subject, body, after, buttonLabel, updatedAt: Date.now() }));
+}
+
+/* Send counts per email: one hash per day (kept 40 days), plus when each was last sent. */
+const dayKey = (t: number) => `sbs:mailstat:d:${new Date(t).toISOString().slice(0, 10)}`;
+const LAST_SENT = "sbs:mailstat:last";
+
+async function recordSent(kv: KV, key: EmailKey): Promise<void> {
+  const now = Date.now();
+  try {
+    await Promise.all([kv.hincrMany(dayKey(now), { [key]: 1 }, 40 * 24 * 60 * 60), kv.hset(LAST_SENT, { [key]: String(now) })]);
+  } catch (err) {
+    console.error("[mail] stats failed", err instanceof Error ? err.message : err);
+  }
+}
+
+export interface EmailStats {
+  sent30: number;
+  lastSentAt: number | null;
+}
+
+/** How often each email went out in the last 30 days, and when it last did. */
+export async function emailStats(kv: KV): Promise<Record<EmailKey, EmailStats>> {
+  const now = Date.now();
+  const days = await Promise.all(Array.from({ length: 30 }, (_, i) => kv.hgetall(dayKey(now - i * 86_400_000))));
+  const last = (await kv.hgetall(LAST_SENT)) ?? {};
+  return Object.fromEntries(
+    EMAIL_KEYS.map((k) => [k, { sent30: days.reduce((n, d) => n + Number(d?.[k] ?? 0), 0), lastSentAt: last[k] ? Number(last[k]) : null }]),
+  ) as Record<EmailKey, EmailStats>;
 }
 
 export async function resetEmailText(kv: KV, key: EmailKey): Promise<void> {
@@ -211,7 +253,9 @@ export async function sendTemplate(
   const text = await emailText(kv, key);
   if (!text.enabled) return false;
   const email = buildEmail(key, text, opts.to, opts.name ?? null, opts.vars ?? {});
-  return opts.onceKey ? sendOnce(kv, opts.onceKey, email) : sendEmail(email);
+  const sent = opts.onceKey ? await sendOnce(kv, opts.onceKey, email) : await sendEmail(email);
+  if (sent) await recordSent(kv, key);
+  return sent;
 }
 
 export const money = (cents: number | null | undefined, currency: string | null | undefined) =>
