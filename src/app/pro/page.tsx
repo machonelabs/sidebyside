@@ -178,7 +178,10 @@ export default function ProPage() {
           </div>
           <div id="restore" className="pro-closing-restore" style={{ scrollMarginTop: "6rem" }}>
             <h2 id="restore-title">Already bought Pro?</h2>
-            <p>Enter your restore code to unlock Pro in this browser.</p>
+            <p>
+              Enter the restore code from your Pro email to unlock Pro in this browser. If you&apos;re signed in, it&apos;s added to your account too,
+              even if you paid with a different email.
+            </p>
             <RestoreForm />
           </div>
         </section>

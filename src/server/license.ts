@@ -67,9 +67,17 @@ export async function ensureLicense(
 
 const buyerEmailKey = (code: string) => `sbs:lic:email:${code}`;
 
-/** Where to send news about this purchase (restore code, refund). Kept with the licence. */
+const codeByEmail = (email: string) => `sbs:lic:byemail:${email.trim().toLowerCase()}`;
+
+/** Where to send news about this purchase (restore code, refund). Also lets an account with the same email pick it up. */
 export async function setBuyerEmail(kv: KV, code: string, email: string): Promise<void> {
   await kv.set(buyerEmailKey(code), email);
+  await kv.set(codeByEmail(email), code);
+}
+
+/** The most recent purchase made with this email at checkout, if any. */
+export async function codeForEmail(kv: KV, email: string): Promise<string | null> {
+  return kv.get(codeByEmail(email));
 }
 
 export async function buyerEmail(kv: KV, code: string): Promise<string | null> {
@@ -98,9 +106,23 @@ export async function revokeByPaymentIntent(kv: KV, paymentIntentId: string): Pr
 
 const byUser = (userId: string) => `sbs:lic:user:${userId}`;
 
-/** Remembers a signed-in person's Pro, so it follows them to every device they sign in on. */
+const ownerOf = (code: string) => `sbs:lic:owner:${code}`;
+
+/** The one account a purchase belongs to, once someone has claimed it. */
+export async function licenseOwner(kv: KV, code: string): Promise<string | null> {
+  return kv.get(ownerOf(code));
+}
+
+/**
+ * Remembers a signed-in person's Pro, so it follows them to every device they sign in on.
+ * One purchase belongs to one account: the first account to claim a code owns it, and other
+ * accounts can't attach it (they can still share Pro with one person through a booth).
+ * Returns true only when the code was newly attached to this account.
+ */
 export async function linkLicenseToUser(kv: KV, userId: string, code: string): Promise<boolean> {
   if ((await kv.get(byUser(userId))) === code) return false;
+  const won = await kv.set(ownerOf(code), userId, { nx: true });
+  if (!won && (await kv.get(ownerOf(code))) !== userId) return false;
   await kv.set(byUser(userId), code);
   return true;
 }
@@ -131,6 +153,9 @@ export async function shareLicense(kv: KV, code: string, toUserId: string): Prom
 export async function unlinkUser(kv: KV, userId: string): Promise<void> {
   const giftCode = await kv.get(giftedTo(userId));
   if (giftCode && (await kv.get(giftOf(giftCode))) === userId) await kv.set(giftOf(giftCode), "deleted-account");
+  const own = await kv.get(byUser(userId));
+  // A deleted account frees its purchase, so the buyer can attach it to a new account with the restore code.
+  if (own && (await kv.get(ownerOf(own))) === userId) await kv.del(ownerOf(own));
   await kv.del(byUser(userId), giftedTo(userId));
 }
 

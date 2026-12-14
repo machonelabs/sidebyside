@@ -1,6 +1,6 @@
 import { audit } from "@/server/audit";
 import { getKV } from "@/server/kv";
-import { licenseForUser } from "@/server/license";
+import { currentLicense } from "@/server/auth";
 import { parsePriceLabel, PRO_PRICE } from "@/lib/pricing";
 import { currentUserId } from "@/server/user";
 import { appOrigin, guardMutation, handle, HttpError, json } from "@/server/http";
@@ -15,7 +15,7 @@ export const POST = handle(async (req: Request) => {
   await guardMutation(req, LIMITS.checkout);
   // One Pro purchase per account: an account that already owns Pro can't be charged again.
   const buyer = await currentUserId();
-  const owned = buyer ? await licenseForUser(getKV(), buyer) : null;
+  const owned = buyer ? await currentLicense() : null;
   if (owned && !owned.gifted) throw new HttpError(409, "This account already has Pro. There's nothing more to buy.");
   // Charge the price that lives in Stripe (lookup key). The label fallback only applies before a Stripe price exists.
   const priceId = await proPriceId();

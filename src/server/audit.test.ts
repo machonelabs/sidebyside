@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryBlobStore } from "./blob";
 import { audit, readAudit, rememberEmail, userRef } from "./audit";
 import { MemoryKV } from "./kv";
-import { ensureLicense, licenseForUser, linkLicenseToUser } from "./license";
+import { codeForEmail, ensureLicense, licenseForUser, licenseOwner, linkLicenseToUser, setBuyerEmail, unlinkUser } from "./license";
 import { createStrip, listAlbum } from "./strips";
 import { deleteUserData } from "./userData";
 
@@ -61,6 +61,23 @@ describe("audit log", () => {
     const lic = await ensureLicense(kv, "cs_1", "pi_1");
     expect(await linkLicenseToUser(kv, "user_1", lic.code)).toBe(true);
     expect(await linkLicenseToUser(kv, "user_1", lic.code)).toBe(false);
+  });
+
+  it("lets only one account own a purchase, and frees it when that account is deleted", async () => {
+    const lic = await ensureLicense(kv, "cs_2", "pi_2");
+    expect(await linkLicenseToUser(kv, "user_a", lic.code)).toBe(true);
+    expect(await linkLicenseToUser(kv, "user_b", lic.code)).toBe(false);
+    expect(await licenseForUser(kv, "user_b")).toBeNull();
+    expect(await licenseOwner(kv, lic.code)).toBe("user_a");
+    await unlinkUser(kv, "user_a");
+    expect(await licenseOwner(kv, lic.code)).toBeNull();
+    expect(await linkLicenseToUser(kv, "user_b", lic.code)).toBe(true);
+  });
+
+  it("finds a purchase by the checkout email, case-insensitively", async () => {
+    const lic = await ensureLicense(kv, "cs_3", "pi_3");
+    await setBuyerEmail(kv, lic.code, "Buyer@Example.com");
+    expect(await codeForEmail(kv, "buyer@example.com")).toBe(lic.code);
   });
 });
 

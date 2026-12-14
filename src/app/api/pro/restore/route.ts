@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { audit } from "@/server/audit";
 import { getKV } from "@/server/kv";
 import { assertSameOrigin, guardMutation, handle, HttpError, json, readBody } from "@/server/http";
-import { getLicense, linkLicenseToUser, PRO_COOKIE, proCookieOptions, signLicenseCookie } from "@/server/license";
+import { getLicense, licenseOwner, linkLicenseToUser, PRO_COOKIE, proCookieOptions, signLicenseCookie } from "@/server/license";
 import { currentUserId } from "@/server/user";
 import { LIMITS } from "@/server/ratelimit";
 import { restoreSchema } from "@/server/validation";
@@ -17,6 +17,12 @@ export const POST = handle(async (req: Request) => {
   if (!license || license.status !== "active") {
     await audit(kv, { category: "account", action: "pro.restore_failed", user: userId, detail: { reason: license ? "revoked" : "unknown-code" } });
     throw new HttpError(404, "We couldn't find an active Pro unlock with that code.");
+  }
+  // One purchase, one account: a code another account already owns can't be attached here.
+  const owner = await licenseOwner(kv, license.code);
+  if (userId && owner && owner !== userId) {
+    await audit(kv, { category: "account", action: "pro.restore_failed", user: userId, target: license.checkoutSessionId, detail: { reason: "other-account" } });
+    throw new HttpError(409, "This restore code belongs to another account. Sign in with that account, or contact us if it's yours.");
   }
   (await cookies()).set(PRO_COOKIE, signLicenseCookie(license.code), proCookieOptions);
   const linked = userId ? await linkLicenseToUser(kv, userId, license.code) : false;

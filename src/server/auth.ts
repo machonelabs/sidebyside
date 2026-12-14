@@ -1,11 +1,11 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { audit } from "./audit";
+import { audit, emailOf } from "./audit";
 import { safeEqual, sha256Hex, signPayload, verifyPayload } from "./crypto";
 import { env, licenseSecret } from "./env";
 import { enforceLimit, HttpError } from "./http";
 import { getKV } from "./kv";
-import { activeLicenseFromCookie, licenseForUser, linkLicenseToUser, PRO_COOKIE, type LicenseRecord } from "./license";
+import { activeLicenseFromCookie, codeForEmail, getLicense, licenseForUser, linkLicenseToUser, PRO_COOKIE, type LicenseRecord } from "./license";
 import { LIMITS } from "./ratelimit";
 import { currentUserId } from "./user";
 
@@ -24,7 +24,18 @@ export async function currentLicense(): Promise<LicenseRecord | null> {
     }
     return fromCookie;
   }
-  return userId ? licenseForUser(kv, userId) : null;
+  if (!userId) return null;
+  const owned = await licenseForUser(kv, userId);
+  if (owned) return owned;
+  // Bought on another device, signed out, with the same email this account uses: attach it.
+  const email = await emailOf(kv, userId);
+  const code = email ? await codeForEmail(kv, email) : null;
+  const byEmail = code ? await getLicense(kv, code) : null;
+  if (byEmail?.status === "active" && (await linkLicenseToUser(kv, userId, byEmail.code))) {
+    await audit(kv, { category: "account", action: "pro.linked", user: userId, target: byEmail.checkoutSessionId, detail: { via: "email" } });
+    return byEmail;
+  }
+  return null;
 }
 
 export async function isProRequest(): Promise<boolean> {
