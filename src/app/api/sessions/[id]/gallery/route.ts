@@ -2,6 +2,7 @@ import { audit } from "@/server/audit";
 import { MAX_UPLOAD_BYTES } from "@/lib/image";
 import { deps, imageResponse, requireId, viewer } from "@/server/deps";
 import { consentFromSession, declineFromSession, getEntry, submitFromSession } from "@/server/gallery";
+import { mailGalleryOwners } from "@/server/galleryMail";
 import { accessKey, enforceLimit, guardMutation, handle, HttpError, json, readBytes } from "@/server/http";
 import { LIMITS } from "@/server/ratelimit";
 import type { KV } from "@/server/kv";
@@ -46,6 +47,10 @@ export const PUT = handle(async (req: Request, ctx: Ctx) => {
   const { d, session } = await load(req, ctx);
   const receipt = await consentFromSession(d, session);
   await galleryLog(d.kv, "gallery.agreed", receipt.entryId);
+  if (receipt.status === "pending") {
+    const entry = await getEntry(d, receipt.entryId);
+    if (entry) await mailGalleryOwners(d.kv, entry, "gallerySubmitted");
+  }
   return json(receipt);
 });
 

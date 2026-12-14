@@ -65,6 +65,21 @@ export async function ensureLicense(
   return record;
 }
 
+const buyerEmailKey = (code: string) => `sbs:lic:email:${code}`;
+
+/** Where to send news about this purchase (restore code, refund). Kept with the licence. */
+export async function setBuyerEmail(kv: KV, code: string, email: string): Promise<void> {
+  await kv.set(buyerEmailKey(code), email);
+}
+
+export async function buyerEmail(kv: KV, code: string): Promise<string | null> {
+  return kv.get(buyerEmailKey(code));
+}
+
+export async function codeForPayment(kv: KV, paymentIntentId: string): Promise<string | null> {
+  return kv.get(byPayment(paymentIntentId));
+}
+
 export async function getLicense(kv: KV, code: string): Promise<LicenseRecord | null> {
   const normalized = normalizeRestoreCode(code);
   if (!normalized) return null;

@@ -29,6 +29,8 @@ export interface GalleryEntry {
   consent: { a: boolean; b: boolean | null };
   manage: { a: string | null; b: string | null };
   sessionId: string | null;
+  /** Signed-in accounts that offered or agreed to this strip, for review emails. */
+  owners?: string[];
 }
 
 /** Unapproved records expire alongside their photo; approved ones stay until withdrawn. */
@@ -54,7 +56,7 @@ async function storeImage(deps: Deps, id: string, bytes: Uint8Array): Promise<st
 }
 
 /** Strip made on one device: the submitter confirms everyone pictured agreed. */
-export async function submitTogether(deps: Deps, bytes: Uint8Array, caption: string): Promise<GalleryReceipt> {
+export async function submitTogether(deps: Deps, bytes: Uint8Array, caption: string, ownerId: string | null = null): Promise<GalleryReceipt> {
   validateImage(bytes);
   const id = randomId(16);
   const manageToken = randomId(24);
@@ -68,6 +70,7 @@ export async function submitTogether(deps: Deps, bytes: Uint8Array, caption: str
     consent: { a: true, b: null },
     manage: { a: sha256Hex(manageToken), b: null },
     sessionId: null,
+    owners: ownerId ? [ownerId] : [],
   };
   await save(deps, entry);
   await deps.kv.zadd(PENDING, entry.createdAt, id);
@@ -93,6 +96,7 @@ export async function submitFromSession(deps: Deps, ctx: SessionContext, bytes: 
     consent: { [ctx.role]: true, [other]: false } as GalleryEntry["consent"],
     manage: { [ctx.role]: sha256Hex(manageToken), [other]: null } as GalleryEntry["manage"],
     sessionId: ctx.meta.id,
+    owners: [ctx.meta.users?.a, ctx.meta.users?.b].filter((u): u is string => Boolean(u)),
   };
   await save(deps, entry);
   await setGalleryId(deps, ctx, id);
@@ -149,13 +153,13 @@ export function toSessionView(e: GalleryEntry): SessionGalleryView {
   return { entryId: e.id, status: e.status, consent: e.consent };
 }
 
-export async function review(deps: Deps, id: string, decision: "approve" | "reject"): Promise<void> {
+export async function review(deps: Deps, id: string, decision: "approve" | "reject"): Promise<GalleryEntry> {
   const entry = await getEntry(deps, id);
   if (!entry) throw new HttpError(404, "Already gone.");
   if (entry.status !== "pending") throw new HttpError(409, "This strip isn't waiting for review.");
   if (decision === "reject") {
     await removeEntry(deps, entry);
-    return;
+    return entry;
   }
   const now = (deps.now ?? Date.now)();
   entry.status = "approved";
@@ -164,6 +168,7 @@ export async function review(deps: Deps, id: string, decision: "approve" | "reje
   await save(deps, entry);
   await deps.kv.zrem(PENDING, id);
   await deps.kv.zadd(APPROVED, now, id);
+  return entry;
 }
 
 async function entriesFrom(deps: Deps, ids: string[]): Promise<GalleryEntry[]> {

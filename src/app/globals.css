@@ -7527,3 +7527,19 @@ dialog.qr-viewer::backdrop {
 .guide-links a {
   font-size: 1.05rem;
 }
+
+/* Admin: Emails tab */
+.admin-email-list { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .75rem; }
+.admin-email { padding: 0; overflow: hidden; }
+.admin-email-row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.admin-email-name { display: grid; gap: .2rem; }
+.admin-email-name .muted { font-size: .875rem; }
+.admin-email .status-off { opacity: .6; }
+.admin-email-editor { display: grid; gap: .9rem; padding: 0 1.25rem 1.25rem; }
+.admin-email-editor textarea { width: 100%; resize: vertical; font: inherit; line-height: 1.5; }
+.admin-email-toggle { display: flex; align-items: center; gap: .5rem; font-weight: 600; }
+.admin-email-vars code { margin-right: .4rem; font-size: .85em; }
+.admin-email-actions, .admin-email-test { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.admin-email-test input { flex: 1 1 14rem; min-width: 0; }
+.admin-email-preview { margin: 0; display: grid; gap: .5rem; }
+.admin-email-preview iframe { width: 100%; height: 640px; border: 1px solid var(--line, rgba(127,127,127,.3)); border-radius: 12px; background: #f3f1ec; }

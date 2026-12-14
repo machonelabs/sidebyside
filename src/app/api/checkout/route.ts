@@ -1,5 +1,6 @@
 import { audit } from "@/server/audit";
 import { getKV } from "@/server/kv";
+import { licenseForUser } from "@/server/license";
 import { parsePriceLabel, PRO_PRICE } from "@/lib/pricing";
 import { currentUserId } from "@/server/user";
 import { appOrigin, guardMutation, handle, HttpError, json } from "@/server/http";
@@ -12,6 +13,10 @@ const MANAGED = process.env.STRIPE_MANAGED_PAYMENTS !== "false";
 /** Starts a Stripe Checkout for the one-time Pro unlock. Card details never touch our servers. */
 export const POST = handle(async (req: Request) => {
   await guardMutation(req, LIMITS.checkout);
+  // One Pro purchase per account: an account that already owns Pro can't be charged again.
+  const buyer = await currentUserId();
+  const owned = buyer ? await licenseForUser(getKV(), buyer) : null;
+  if (owned && !owned.gifted) throw new HttpError(409, "This account already has Pro. There's nothing more to buy.");
   // Charge the price that lives in Stripe (lookup key). The label fallback only applies before a Stripe price exists.
   const priceId = await proPriceId();
   const fallback = priceId ? null : parsePriceLabel(PRO_PRICE);
@@ -37,13 +42,13 @@ export const POST = handle(async (req: Request) => {
           automatic_tax: { enabled: process.env.STRIPE_AUTOMATIC_TAX === "true" },
           custom_text: { submit: { message: "One-time payment. All sales are final and there are no refunds." } },
         }),
-    client_reference_id: (await currentUserId()) ?? undefined,
+    client_reference_id: buyer ?? undefined,
     metadata,
     payment_intent_data: MANAGED ? { metadata } : { metadata, statement_descriptor_suffix: "SIDEBYSIDE" },
     success_url: `${origin}/api/pro/claim?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/pro?cancelled=1`,
   });
   if (!session.url) throw new HttpError(502, "Stripe didn't return a checkout page.");
-  await audit(getKV(), { category: "payment", action: "checkout.started", user: await currentUserId(), target: session.id });
+  await audit(getKV(), { category: "payment", action: "checkout.started", user: buyer, target: session.id });
   return json({ url: session.url });
 });

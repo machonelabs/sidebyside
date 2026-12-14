@@ -3,7 +3,8 @@ import { audit } from "@/server/audit";
 import { env } from "@/server/env";
 import { handle, HttpError, json, readText } from "@/server/http";
 import { getKV } from "@/server/kv";
-import { ensureLicense, revokeByPaymentIntent } from "@/server/license";
+import { buyerEmail, codeForPayment, ensureLicense, revokeByPaymentIntent } from "@/server/license";
+import { sendTemplate } from "@/server/emails";
 import { paymentCompleted } from "@/server/paymentAudit";
 import { getStripe, isPaidProCheckout, paymentIntentId } from "@/server/stripe";
 
@@ -45,6 +46,9 @@ export const POST = handle(async (req: Request) => {
           target: pi,
           detail: { charge: charge.id, amountRefunded: charge.amount_refunded, currency: charge.currency, event: event.id },
         });
+        const code = await codeForPayment(kv, pi);
+        const to = (code && (await buyerEmail(kv, code))) || charge.billing_details?.email || charge.receipt_email;
+        if (code) await sendTemplate(kv, "proRefunded", { to, vars: { code }, onceKey: `pro-refund:${code}` });
       }
       break;
     }

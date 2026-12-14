@@ -6,6 +6,7 @@ import { adminApi } from "@/lib/client/api";
 import { ApiError, errorText } from "@/lib/client/request";
 import { useToast } from "./Providers";
 import { AdminAudit } from "./AdminAudit";
+import { AdminEmails } from "./AdminEmails";
 import { AdminFeedback } from "./AdminFeedback";
 import { AdminInsights } from "./AdminInsights";
 import { SetupCheckList } from "./SetupCheckList";
@@ -15,6 +16,7 @@ const TABS = [
   { id: "overview", label: "Overview" },
   { id: "moderation", label: "Moderation" },
   { id: "feedback", label: "Feedback" },
+  { id: "emails", label: "Emails" },
   { id: "audit", label: "Audit log" },
   { id: "setup", label: "Setup" },
 ] as const;
@@ -150,6 +152,7 @@ export function AdminQueue() {
         {tab === "overview" && <AdminInsights />}
         {tab === "moderation" && <Moderation items={items} onRefresh={load} onDecide={decide} />}
         {tab === "feedback" && <AdminFeedback />}
+        {tab === "emails" && <AdminEmails />}
         {tab === "audit" && <AdminAudit />}
         {tab === "setup" && <SetupCheckList />}
       </div>

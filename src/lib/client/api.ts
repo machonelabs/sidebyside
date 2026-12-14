@@ -133,8 +133,32 @@ export const adminApi = {
   setup: () => request<{ checks: SetupCheck[] }>("/api/admin/setup"),
   feedback: () => request<{ items: FeedbackItem[] }>("/api/admin/feedback"),
   insights: (days: number) => request<Insights>(`/api/admin/insights?days=${days}`),
+  emails: () => request<{ items: AdminEmail[]; sendingEnabled: boolean }>("/api/admin/emails"),
+  saveEmail: (key: string, text: EmailText) => request<{ ok: true }>(`/api/admin/emails/${key}`, jsonBody("PUT", text)),
+  resetEmail: (key: string) => request<{ ok: true }>(`/api/admin/emails/${key}`, DELETE),
+  previewEmail: (key: string, text: EmailText) => request<{ subject: string; html: string }>(`/api/admin/emails/${key}`, jsonBody("POST", { action: "preview", text })),
+  testEmail: (key: string, text: EmailText, to: string) => request<{ ok: true }>(`/api/admin/emails/${key}`, jsonBody("POST", { action: "test", text, to })),
   audit: (q: AuditQuery) => request<{ items: AuditEntry[]; actor: string | null }>(`/api/admin/audit?${auditParams(q)}`),
 };
+
+export interface EmailText {
+  enabled: boolean;
+  subject: string;
+  body: string;
+  after: string;
+  buttonLabel: string;
+}
+
+export interface AdminEmail {
+  key: string;
+  label: string;
+  when: string;
+  vars: string[];
+  hasButton: boolean;
+  hasCode: boolean;
+  text: EmailText & { custom: boolean };
+  defaults: EmailText;
+}
 
 export interface AuditEntry {
   at: number;

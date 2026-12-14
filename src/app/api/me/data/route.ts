@@ -8,6 +8,8 @@ import { pushDeviceCount } from "@/server/notify";
 import { LIMITS } from "@/server/ratelimit";
 import { albumSize } from "@/server/strips";
 import { deleteUserData } from "@/server/userData";
+import { contactOf } from "@/server/contact";
+import { sendTemplate } from "@/server/emails";
 import { requireUserId } from "@/server/user";
 
 const SIGN_IN = "Sign in to see what we keep for your account.";
@@ -28,7 +30,10 @@ export const GET = handle(async (req: Request) => {
 export const DELETE = handle(async (req: Request) => {
   await guardMutation(req, LIMITS.mutate);
   const userId = await requireUserId(SIGN_IN);
-  const { strips } = await deleteUserData(deps(), userId, "button");
+  const d = deps();
+  const contact = await contactOf(d.kv, userId);
+  const { strips } = await deleteUserData(d, userId, "button");
+  await sendTemplate(d.kv, "dataDeleted", { to: contact.email, name: contact.name, vars: { strips: strips === 1 ? "1 saved strip" : `${strips} saved strips` } });
   (await cookies()).delete(PRO_COOKIE);
   return json({ deleted: true, strips });
 });
