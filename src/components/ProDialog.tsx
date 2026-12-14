@@ -1,5 +1,6 @@
 "use client";
 
+import { useAccount } from "./Account";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { errorText } from "@/lib/client/request";
@@ -27,6 +28,8 @@ export function ProDialog({ open, onClose, reason, preview, children }: Props) {
   const ref = useModalDialog(open);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const account = useAccount();
+  const needsSignIn = account.enabled && account.loaded && !account.signedIn;
   useEffect(() => {
     if (open) track("pro");
   }, [open]);
@@ -86,14 +89,14 @@ export function ProDialog({ open, onClose, reason, preview, children }: Props) {
           )}
           <div className="btn-row">
             <button type="button" className="btn btn-primary" onClick={buy} disabled={busy}>
-              {busy ? "Opening checkout…" : `Unlock for ${PRO_PRICE}`}
+              {busy ? "Opening checkout…" : needsSignIn ? `Sign in to unlock for ${PRO_PRICE}` : `Unlock for ${PRO_PRICE}`}
             </button>
             <Link href="/pro#restore" className="btn btn-quiet" onClick={onClose}>
               I already paid
             </Link>
           </div>
           <p className="muted" style={{ fontSize: "0.85rem", marginTop: "1rem" }}>
-            One payment, no subscription, no account. Checkout by Stripe; we never see your card.
+            One payment, no subscription. Pro is saved to your account. Checkout by Stripe; we never see your card.
           </p>
         </div>
       </div>

@@ -38,6 +38,8 @@ export interface StoredMeta {
   users?: { a?: string; b?: string };
   /** Pro has been passed between the two accounts (or there was nothing to pass). */
   proShared?: boolean;
+  /** A free strip that was printed, downloaded or shared. It stays as it is unless someone in the booth has Pro. */
+  finished?: boolean;
 }
 
 export interface StoredSlot {
@@ -63,6 +65,30 @@ export interface Viewer {
 export const otherRole = (role: Role): Role => (role === "a" ? "b" : "a");
 
 const key = (id: string) => `sbs:sess:${id}`;
+/** Set once an account has started its one free apart strip. */
+const freeApartKey = (userId: string) => `sbs:free:apart:${userId}`;
+
+/** Whether this account has used its free apart strip. */
+export async function usedFreeApart(kv: KV, userId: string): Promise<boolean> {
+  return (await kv.get(freeApartKey(userId))) !== null;
+}
+
+/** A finished free strip can't change until someone in the booth has Pro. */
+function assertNotFinished(ctx: SessionContext, callerIsPro = false) {
+  if (ctx.meta.finished && !callerIsPro && !boothHasPro(ctx.meta)) {
+    throw new HttpError(423, "This free strip is finished, so it can't change any more. Get Pro to keep editing it and make more.");
+  }
+}
+
+/**
+ * Called when a strip is printed, downloaded or shared. Free strips are then set for good;
+ * with Pro in the booth nothing is locked.
+ */
+export async function finishStrip(deps: Deps, ctx: SessionContext, callerIsPro: boolean): Promise<void> {
+  if (ctx.meta.finished || callerIsPro || boothHasPro(ctx.meta)) return;
+  ctx.meta = { ...ctx.meta, finished: true };
+  await deps.kv.hset(key(ctx.meta.id), { meta: JSON.stringify(ctx.meta) });
+}
 const slotField = (i: number) => `slot:${i}`;
 const userField = (r: Role) => `user:${r}`;
 
@@ -77,6 +103,10 @@ export async function createSession(
   const settings = normalizeSettings(input.settings, layout);
   if (settingsUsePro(settings, layout.id) && !isPro) {
     throw new HttpError(402, "That setup uses Pro layouts, frames or text styles.");
+  }
+  // Each free account gets one apart strip. More need Pro.
+  if (!isPro && viewer?.userId && !(await deps.kv.set(freeApartKey(viewer.userId), String((deps.now ?? Date.now)()), { nx: true }))) {
+    throw new HttpError(402, "Your free apart strip is already used. Get Pro to make as many as you like.");
   }
   const now = (deps.now ?? Date.now)();
   const id = randomId(16);
@@ -211,6 +241,7 @@ export function toView(ctx: SessionContext, gallery: SessionGalleryView | null):
     slots,
     gallery,
     boothPro: boothHasPro(ctx.meta),
+    finished: Boolean(ctx.meta.finished) && !boothHasPro(ctx.meta),
   };
 }
 
@@ -231,6 +262,7 @@ function assertCanEdit(ctx: SessionContext, index: number) {
 }
 
 export async function putSlotPhoto(deps: Deps, ctx: SessionContext, index: number, bytes: Uint8Array, crop: Crop = DEFAULT_CROP) {
+  assertNotFinished(ctx);
   assertCanEdit(ctx, index);
   if (bytes.byteLength > MAX_UPLOAD_BYTES) throw new HttpError(413, "That photo is too large.");
   if (!looksLikeJpeg(bytes)) throw new HttpError(415, "Photos must be sent as JPEG.");
@@ -248,6 +280,7 @@ export async function putSlotPhoto(deps: Deps, ctx: SessionContext, index: numbe
 }
 
 export async function setSlotCrop(deps: Deps, ctx: SessionContext, index: number, crop: Crop) {
+  assertNotFinished(ctx);
   assertCanEdit(ctx, index);
   const slot = ctx.slots.get(index);
   if (!slot) throw new HttpError(404, "That square is empty.");
@@ -258,6 +291,7 @@ export async function setSlotCrop(deps: Deps, ctx: SessionContext, index: number
 }
 
 export async function clearSlot(deps: Deps, ctx: SessionContext, index: number) {
+  assertNotFinished(ctx);
   assertCanEdit(ctx, index);
   const slot = ctx.slots.get(index);
   if (!slot) return;
@@ -272,6 +306,7 @@ export async function clearSlot(deps: Deps, ctx: SessionContext, index: number) 
  * so a guest isn't blocked by a Pro font the creator picked.
  */
 export async function updateSettings(deps: Deps, ctx: SessionContext, patch: Partial<StripSettings>, callerIsPro: boolean) {
+  assertNotFinished(ctx, callerIsPro);
   const isPro = callerIsPro || boothHasPro(ctx.meta);
   const layout = getLayout(ctx.meta.layoutId);
   const { labels: labelPatch, ...rest } = patch;

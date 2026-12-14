@@ -9,6 +9,8 @@ import {
   clearSlot,
   createSession,
   destroySession,
+  finishStrip,
+  markPro,
   putSlotPhoto,
   readSlot,
   renewGuestKey,
@@ -150,5 +152,36 @@ describe("renewing the invite link", () => {
     for (const i of slotsForRole(layout, "b")) await putSlotPhoto(deps, b, i, jpeg());
     const a = await requireSession(deps, created.id, created.creatorToken);
     await expectHttp(renewGuestKey(deps, a), 409);
+  });
+});
+
+describe("free apart strips", () => {
+  const on = (userId: string) => ({ userId, accountsOn: true });
+
+  it("gives each free account one apart strip, and unlimited with Pro", async () => {
+    await createSession(deps, { layoutId: "side-by-side", settings }, false, on("free_1"));
+    await expectHttp(createSession(deps, { layoutId: "side-by-side", settings }, false, on("free_1")), 402);
+    await expect(createSession(deps, { layoutId: "side-by-side", settings }, true, on("free_1"))).resolves.toBeTruthy();
+    await expect(createSession(deps, { layoutId: "side-by-side", settings }, false, on("free_2"))).resolves.toBeTruthy();
+  });
+
+  it("locks a free strip once it's finished, until someone in the booth has Pro", async () => {
+    const { a } = await setup();
+    await putSlotPhoto(deps, a, 0, jpeg());
+    await finishStrip(deps, a, false);
+    expect(toView(a, null).finished).toBe(true);
+    await expectHttp(putSlotPhoto(deps, a, 0, jpeg()), 423);
+    await expectHttp(clearSlot(deps, a, 0), 423);
+    await expectHttp(updateSettings(deps, a, { caption: "changed" }, false), 423);
+    await markPro(deps, a);
+    expect(toView(a, null).finished).toBe(false);
+    await expect(putSlotPhoto(deps, a, 0, jpeg())).resolves.toBeTruthy();
+  });
+
+  it("doesn't lock a strip finished with Pro", async () => {
+    const { a } = await setup();
+    await finishStrip(deps, a, true);
+    expect(toView(a, null).finished).toBe(false);
+    await expect(updateSettings(deps, a, { caption: "still editable" }, false)).resolves.toBeUndefined();
   });
 });

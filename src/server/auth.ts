@@ -4,13 +4,36 @@ import { audit, emailOf } from "./audit";
 import { safeEqual, sha256Hex, signPayload, verifyPayload } from "./crypto";
 import { env, licenseSecret } from "./env";
 import { enforceLimit, HttpError } from "./http";
-import { getKV } from "./kv";
-import { activeLicenseFromCookie, codeForEmail, getLicense, licenseForUser, linkLicenseToUser, PRO_COOKIE, type LicenseRecord } from "./license";
+import { getKV, type KV } from "./kv";
+import {
+  activeLicenseFromCookie,
+  buyerEmail,
+  codeForEmail,
+  getLicense,
+  licenseForUser,
+  licenseOwner,
+  linkLicenseToUser,
+  PRO_COOKIE,
+  type LicenseRecord,
+} from "./license";
 import { LIMITS } from "./ratelimit";
-import { currentUserId } from "./user";
+import { ACCOUNTS_ON, currentUserId } from "./user";
 
 export const ADMIN_COOKIE = "sbs_admin";
 const ADMIN_SESSION_MS = 8 * 60 * 60 * 1000;
+
+/**
+ * Whether this account may hold this purchase: it isn't another account's, and it was bought
+ * with this account's email (purchases from before emails were recorded are allowed).
+ */
+export async function mayClaim(kv: KV, userId: string, code: string): Promise<boolean> {
+  const owner = await licenseOwner(kv, code);
+  if (owner && owner !== userId) return false;
+  const bought = await buyerEmail(kv, code);
+  if (!bought) return true;
+  const mine = await emailOf(kv, userId);
+  return Boolean(mine && mine.trim().toLowerCase() === bought.trim().toLowerCase());
+}
 
 /** Pro from this browser's cookie, or from the signed-in account. Either one links to the other. */
 export async function currentLicense(): Promise<LicenseRecord | null> {
@@ -18,6 +41,9 @@ export async function currentLicense(): Promise<LicenseRecord | null> {
   const kv = getKV();
   const fromCookie = await activeLicenseFromCookie(kv, jar.get(PRO_COOKIE)?.value);
   const userId = await currentUserId();
+  // With accounts on, Pro belongs to an account: signed out, nobody has Pro.
+  if (ACCOUNTS_ON && !userId) return null;
+  if (fromCookie && userId && !(await mayClaim(kv, userId, fromCookie.code))) return licenseForUser(kv, userId);
   if (fromCookie) {
     if (userId && (await linkLicenseToUser(kv, userId, fromCookie.code))) {
       await audit(kv, { category: "account", action: "pro.linked", user: userId, target: fromCookie.checkoutSessionId, detail: { via: "browser" } });

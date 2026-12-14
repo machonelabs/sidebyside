@@ -98,7 +98,13 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
   const [proPreview, setProPreview] = useState<string | null>(null);
   const [hosted, setHosted] = useState<HostedCopy | null>(null);
   const [committed, setCommitted] = useState(false);
-  const photosLocked = committed && !remote;
+  // Free apart strips are set for good once printed, downloaded or shared (the server enforces it too).
+  const finishedFree = Boolean(remote && view?.finished && !(ownPro || view?.boothPro));
+  const finishedFreeRef = useRef(finishedFree);
+  useEffect(() => {
+    finishedFreeRef.current = finishedFree;
+  }, [finishedFree]);
+  const photosLocked = (committed && !remote) || finishedFree;
   const photosLockedRef = useRef(photosLocked);
   useEffect(() => track("booth"), []);
   useEffect(() => {
@@ -342,6 +348,10 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
   );
 
   const tellLocked = useCallback(() => {
+    if (finishedFreeRef.current) {
+      setProReason("This free strip is finished, so it stays as it is. Get Pro to keep editing it and to make as many apart strips as you like.");
+      return;
+    }
     toast("This strip's photos are set, because you've already saved or shared it. Start a new strip to use different photos.");
   }, [toast]);
 
@@ -440,6 +450,10 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
   /** Shared booths enforce Pro on the server, so stop Pro choices early with a friendly prompt. */
   const blockedInSharedBooth = useCallback(
     (needsPro: boolean, what: string) => {
+      if (finishedFreeRef.current) {
+        setProReason("This free strip is finished, so it stays as it is. Get Pro to keep editing it and to make as many apart strips as you like.");
+        return true;
+      }
       if (remote && needsPro && !pro) {
         setProReason(`${what} ${what.endsWith("s") ? "are" : "is"} part of Pro. In a shared booth they unlock once you have Pro.`);
         return true;
@@ -561,7 +575,9 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
       }
       router.replace(`/s/${created.id}?step=finish`);
     } catch (e) {
-      toast(errorText(e, "Couldn't start the shared booth."), "error");
+      // The free apart strip is used: show Pro instead of an error.
+      if (e instanceof ApiError && e.status === 402) setProReason(errorText(e, "Get Pro to make more apart strips."));
+      else toast(errorText(e, "Couldn't start the shared booth."), "error");
       startingRef.current = false;
       setStarting(false);
     }
@@ -752,7 +768,12 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
                 />
               ) : (
                 <div className="layout-step">
-                  {photosLocked && <StripLockedNote onNew={startNewStrip} />}
+                  {photosLocked &&
+                    (finishedFree ? (
+                      <FinishedFreeNote onGetPro={() => setProReason("Get Pro to keep editing this strip and to make as many apart strips as you like.")} />
+                    ) : (
+                      <StripLockedNote onNew={startNewStrip} />
+                    ))}
                   <LayoutPicker
                     value={state.layoutId}
                     isPro={pro}
@@ -766,7 +787,12 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
           {tab === "photos" && (
             <>
               {proFromFriend && <p className="note">Your booth partner has Pro, so Pro layouts, frames and fonts are unlocked for you in this booth.</p>}
-              {photosLocked && <StripLockedNote onNew={startNewStrip} />}
+              {photosLocked &&
+                    (finishedFree ? (
+                      <FinishedFreeNote onGetPro={() => setProReason("Get Pro to keep editing this strip and to make as many apart strips as you like.")} />
+                    ) : (
+                      <StripLockedNote onNew={startNewStrip} />
+                    ))}
               <PhotoPanel
                 state={state}
                 role={role}
@@ -837,7 +863,16 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
               actionSlot={actionSlot}
               hosted={hosted}
               onHosted={setHosted}
-              onCommit={() => setCommitted(true)}
+              onCommit={() => {
+                setCommitted(true);
+                // A free apart strip is final from here; Pro booths stay editable.
+                if (remote && !pro) {
+                  sessionApi
+                    .finish(remote.id, remote.token)
+                    .then(setView)
+                    .catch(() => undefined);
+                }
+              }}
               remote={
                 remote && view
                   ? {
@@ -971,6 +1006,21 @@ function ApartLink({
       ) : (
         <span>{busy ? "Adding your photos…" : starting || !asked ? "Making your private link…" : "Opening your shared strip…"}</span>
       )}
+    </div>
+  );
+}
+
+function FinishedFreeNote({ onGetPro }: { onGetPro: () => void }) {
+  return (
+    <div className="strip-locked" role="status">
+      <Icon name="check" size={18} />
+      <p>
+        <strong>Strip finished.</strong> Your free apart strip has been printed, downloaded or shared, so it stays as it is. You can still download
+        and print it again.
+      </p>
+      <button type="button" className="btn btn-small btn-primary" onClick={onGetPro}>
+        Get Pro to edit
+      </button>
     </div>
   );
 }

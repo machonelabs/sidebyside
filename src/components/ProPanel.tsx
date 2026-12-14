@@ -12,6 +12,8 @@ import { SkeletonButton } from "./Skeleton";
 
 export function BuyButton() {
   const { pro, loaded } = usePro();
+  const account = useAccount();
+  const needsSignIn = account.enabled && account.loaded && !account.signedIn;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (!loaded)
@@ -38,7 +40,7 @@ export function BuyButton() {
           }
         }}
       >
-        {busy ? "Opening secure checkout…" : `Unlock Pro for ${PRO_PRICE}`}
+        {busy ? "Opening secure checkout…" : needsSignIn ? `Sign in to unlock Pro for ${PRO_PRICE}` : `Unlock Pro for ${PRO_PRICE}`}
       </button>
       {error && (
         <p className="error-text" role="alert">
@@ -153,7 +155,7 @@ export function MyCode() {
         </div>
       </div>
       <p className="muted">
-        Keep it somewhere safe, like a note or your password manager. Enter it on any phone or computer to unlock Pro there, no account needed.
+        Keep it somewhere safe as a backup. Pro follows your account, so signing in with your email is all you need on another device.
       </p>
       <div className="btn-row">
         <button type="button" className="btn btn-small" onClick={() => copy(code, "Code copied.")}>

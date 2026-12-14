@@ -2,7 +2,8 @@ import { audit } from "@/server/audit";
 import { getKV } from "@/server/kv";
 import { currentLicense } from "@/server/auth";
 import { parsePriceLabel, PRO_PRICE } from "@/lib/pricing";
-import { currentUserId } from "@/server/user";
+import { contactOf } from "@/server/contact";
+import { ACCOUNTS_ON, currentUserId } from "@/server/user";
 import { appOrigin, guardMutation, handle, HttpError, json } from "@/server/http";
 import { LIMITS } from "@/server/ratelimit";
 import { APP_TAG, getStripe, promotionCodeId, proPriceId, PRO_PRODUCT_TAG, SALE_PROMO_CODE } from "@/server/stripe";
@@ -15,6 +16,9 @@ export const POST = handle(async (req: Request) => {
   await guardMutation(req, LIMITS.checkout);
   // One Pro purchase per account: an account that already owns Pro can't be charged again.
   const buyer = await currentUserId();
+  // Pro always belongs to an account and its email, so buying needs sign-in.
+  if (ACCOUNTS_ON && !buyer) throw new HttpError(401, "Sign in to buy Pro. It's then yours on every device you sign in on.");
+  const buyerEmail = buyer ? (await contactOf(getKV(), buyer)).email : null;
   const owned = buyer ? await currentLicense() : null;
   if (owned && !owned.gifted) throw new HttpError(409, "This account already has Pro. There's nothing more to buy.");
   // Charge the price that lives in Stripe (lookup key). The label fallback only applies before a Stripe price exists.
@@ -53,6 +57,8 @@ export const POST = handle(async (req: Request) => {
           custom_text: { submit: { message: "One-time payment. All sales are final and there are no refunds." } },
         }),
     client_reference_id: buyer ?? undefined,
+    // The receipt and restore code go to the account's email, the same one Pro belongs to.
+    ...(buyerEmail ? { customer_email: buyerEmail } : {}),
     metadata,
     payment_intent_data: MANAGED ? { metadata } : { metadata, statement_descriptor_suffix: "SIDEBYSIDE" },
     success_url: `${origin}/api/pro/claim?session_id={CHECKOUT_SESSION_ID}`,

@@ -153,7 +153,10 @@ export const site = {
     faq: {
       title: "Questions",
       items: [
-        { q: "Do I need an account?", a: "No. You can make, download and print strips without one. Sign in only if you want to keep strips online." },
+        {
+          q: "Do I need an account?",
+          a: "Not to make strips together on one device: you can take, download and print them without one. Sign in to make a strip with someone far away (your first one is free), to keep strips online, or to buy Pro.",
+        },
         {
           q: "Can I use photos I already have?",
           a: "Yes. Tap a square and choose “Choose from my photos”. If you pick several, they fill the squares in order.",

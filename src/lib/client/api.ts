@@ -13,7 +13,7 @@ import type {
 } from "@/lib/api-types";
 import type { Crop } from "@/lib/geometry";
 import { partnerCode } from "./partnerCode";
-import { jpegBody, jsonBody, request } from "./request";
+import { ApiError, jpegBody, jsonBody, request } from "./request";
 
 export interface StripMeta {
   id: string;
@@ -52,6 +52,7 @@ export const sessionApi = {
     request<SessionView>(`/api/sessions/${id}`, { ...jsonBody("PATCH", patch), token }),
   renewInvite: (id: string, token: string) => request<{ guestToken: string }>(`/api/sessions/${id}/invite`, { method: "POST", token }),
   destroy: (id: string, token: string) => request<{ deleted: boolean }>(`/api/sessions/${id}`, { ...DELETE, token }),
+  finish: (id: string, token: string) => request<SessionView>(`/api/sessions/${id}/finish`, { method: "POST", token }),
   upload: (id: string, token: string, index: number, blob: Blob) =>
     request<{ version: string; crop: Crop }>(`/api/sessions/${id}/slots/${index}`, { ...jpegBody("PUT", blob), token }),
   setCrop: (id: string, token: string, index: number, crop: Crop) =>
@@ -113,7 +114,17 @@ export const myDataApi = {
 };
 
 export async function startCheckout(): Promise<void> {
-  window.location.assign((await proApi.checkout(partnerCode())).url);
+  try {
+    window.location.assign((await proApi.checkout(partnerCode())).url);
+  } catch (e) {
+    // Buying needs an account: open sign-in, and come back to the same page afterwards.
+    const clerk = (window as unknown as { Clerk?: { openSignIn: (o: Record<string, unknown>) => void } }).Clerk;
+    if (e instanceof ApiError && e.status === 401 && clerk) {
+      clerk.openSignIn({ forceRedirectUrl: window.location.href, signUpForceRedirectUrl: window.location.href });
+      return;
+    }
+    throw e;
+  }
 }
 
 export const poseGuideApi = {

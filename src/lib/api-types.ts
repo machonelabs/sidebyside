@@ -42,6 +42,8 @@ export interface SessionView {
   gallery: SessionGalleryView | null;
   /** Someone in this booth has Pro, so Pro features are unlocked for both people here. */
   boothPro: boolean;
+  /** A free strip that was printed, downloaded or shared, so it can't change unless someone gets Pro. */
+  finished: boolean;
 }
 
 export interface CreateSessionResponse {

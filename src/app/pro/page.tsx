@@ -68,7 +68,7 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "Do I need an account?",
-    a: "No. Pro unlocks in this browser straight away. Sign in to have it on every device, or use the restore code you get after paying.",
+    a: "Yes. Pro belongs to your account and its email, so it's yours on every device you sign in on. You'll be asked to sign in before checkout. We also email you a restore code as a backup.",
   },
   { q: "Will new frames cost extra?", a: "No. New frames arrive every month, and Pro includes all of them." },
   {
@@ -179,8 +179,8 @@ export default function ProPage() {
           <div id="restore" className="pro-closing-restore" style={{ scrollMarginTop: "6rem" }}>
             <h2 id="restore-title">Already bought Pro?</h2>
             <p>
-              Enter the restore code from your Pro email to unlock Pro in this browser. If you&apos;re signed in, it&apos;s added to your account too,
-              even if you paid with a different email.
+              Sign in with the email you bought Pro with and it&apos;s there automatically. If it isn&apos;t, enter the restore code from your Pro email
+              as a backup.
             </p>
             <RestoreForm />
           </div>
