@@ -4263,37 +4263,6 @@ dialog.viewer::backdrop {
     padding-inline: 0.75rem;
   }
 }
-@media (max-height: 520px) and (orientation: landscape) {
-  .capture-shell {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    padding: 0.4rem 0.75rem;
-  }
-  .capture-top {
-    grid-column: 1 / -1;
-  }
-  .capture-stage {
-    grid-row: 2 / 4;
-  }
-  .capture-controls {
-    grid-template-columns: 1fr;
-    grid-template-areas: none;
-    justify-items: center;
-    align-content: center;
-  }
-  .capture-controls .seg:first-of-type,
-  .capture-controls .seg:last-of-type,
-  .capture-controls .shutter {
-    grid-area: auto;
-    justify-self: center;
-    order: 0;
-  }
-  .capture-filters,
-  .pose-picker,
-  .capture-more {
-    display: none;
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .gallery-open:disabled {
@@ -7702,3 +7671,176 @@ dialog.qr-viewer::backdrop {
 .consent-links a { color: inherit; }
 .consent-actions { display: flex; gap: .5rem; justify-content: flex-end; }
 @media (max-width: 520px) { .consent { right: .5rem; left: .5rem; width: auto; bottom: 4rem; } }
+
+/* ---------- Full-screen camera: every control floats over the picture ---------- */
+
+dialog.capture {
+  --capture-top: calc(4rem + env(safe-area-inset-top));
+}
+.capture-shell {
+  position: relative;
+  display: block;
+  height: 100%;
+  padding: 0;
+}
+.capture-shell.lit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: #fff;
+  pointer-events: none;
+}
+.capture-stage {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+}
+.capture-view {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  max-width: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+  touch-action: none;
+}
+.capture-stage.ring {
+  border-radius: 0;
+  box-shadow: none;
+}
+.capture-stage.ring .capture-view {
+  border-radius: 14px;
+}
+.capture-top {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 6;
+  padding: calc(0.6rem + env(safe-area-inset-top)) 0.9rem 1.4rem;
+  background: linear-gradient(rgb(0 0 0 / 0.55), transparent);
+  pointer-events: none;
+}
+.capture-top > * {
+  pointer-events: auto;
+}
+.capture-title {
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.6);
+}
+.pose-bar {
+  top: var(--capture-top);
+  border-radius: 0;
+}
+.guide-chip.portrait-chip {
+  top: calc(var(--capture-top) + 3.2rem);
+}
+.pose-prompt {
+  top: calc(var(--capture-top) + 3.2rem);
+  bottom: auto;
+}
+.capture-options {
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+}
+
+.capture-dock {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 6;
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 2.5rem 0 calc(0.9rem + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.6) 45%);
+  pointer-events: none;
+}
+.capture-dock > * {
+  pointer-events: auto;
+}
+.capture-drawer-toggle {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 1.6rem;
+  margin-bottom: -0.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.35);
+  color: #fff;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.capture-drawer-toggle:hover {
+  background: rgb(0 0 0 / 0.55);
+}
+.capture-drawer-toggle svg {
+  transition: transform 0.25s ease;
+}
+.capture-drawer-toggle.open svg {
+  transform: rotate(180deg);
+}
+.capture-drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  width: 100%;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.3s ease,
+    opacity 0.25s ease;
+}
+.capture-drawer.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.capture-drawer-inner {
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+}
+.capture-dock .capture-controls {
+  width: min(100%, 40rem);
+  padding-inline: 1rem;
+}
+.capture-dock .capture-filters,
+.capture-dock .pose-picker {
+  width: min(100%, 56rem);
+}
+.capture-dock .seg {
+  background: rgb(0 0 0 / 0.4);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+@media (max-width: 640px) {
+  dialog.capture {
+    --capture-top: calc(5.75rem + env(safe-area-inset-top));
+  }
+  .capture-top {
+    padding: calc(0.4rem + env(safe-area-inset-top)) 0.6rem 1.4rem;
+  }
+  .pose-bar {
+    top: var(--capture-top);
+  }
+  .guide-chip.portrait-chip {
+    top: calc(var(--capture-top) + 3rem);
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .capture-dock {
+    padding-top: 1rem;
+    gap: 0.3rem;
+  }
+  dialog.capture .shutter {
+    width: 60px;
+    height: 60px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .capture-drawer,
+  .capture-drawer-toggle svg {
+    transition: none;
+  }
+}

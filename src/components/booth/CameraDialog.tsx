@@ -92,8 +92,8 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
     setGuidePoseState(pose);
     setFit((f) => ({ ...DEFAULT_FIT, opacity: f.opacity }));
   };
-  /** The row of poses under the camera; open by default, the pose button hides it. */
-  const [showPoses, setShowPoses] = useState(true);
+  /** The tray of poses and looks over the bottom of the camera: hidden until the arrow, a swipe up or the pose button opens it. */
+  const [drawer, setDrawer] = useState(false);
   const posesRef = useRef<HTMLDivElement>(null);
   const [modeHint, setModeHint] = useState<{
     text: string;
@@ -146,9 +146,9 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
   }, [open, filter]);
 
   useEffect(() => {
-    if (!open || !showPoses) return;
+    if (!open || !drawer) return;
     posesRef.current?.querySelector(".pose-pick.on")?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
-  }, [open, showPoses, guidePose]);
+  }, [open, drawer, guidePose]);
 
   const stop = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -244,9 +244,11 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
     if (s.storyId && POSE_SEQUENCES.some((seq) => seq.id === s.storyId)) setPrompts(s.storyId);
     const pose = POSES.find((p) => p.id === s.poseId);
     if (!pose) return;
-    setShowPoses(true);
     if (canUse(pose)) chooseGuide(pose);
-    else toast(`${pose.title} is a Pro pose. The free poses are ready below, or get Pro for all of them.`);
+    else {
+      setDrawer(true);
+      toast(`${pose.title} is a Pro pose. Pick a free one below, or get Pro for all of them.`);
+    }
   });
   useEffect(() => {
     // Runs once per "Try it" link, which arrives from the URL after mount.
@@ -351,7 +353,16 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
   }
 
   const left = targets.length;
+  const trayGesture = (direction: string) => {
+    if (shooting) return false;
+    if (direction === "up") setDrawer(true);
+    else if (direction === "down") setDrawer(false);
+    else return false;
+    return true;
+  };
+  const dockSwipe = useSwipe((direction) => void trayGesture(direction));
   const filterSwipe = useSwipe((direction) => {
+    if (trayGesture(direction)) return;
     if (!onFilter || shooting || (direction !== "left" && direction !== "right")) return;
     const i = FILTERS.findIndex((f) => f.id === filter);
     const next = FILTERS[(i + (direction === "left" ? 1 : -1) + FILTERS.length) % FILTERS.length];
@@ -380,15 +391,15 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
           <div className="capture-tools">
             <button
               type="button"
-              className={`icon-btn guide-btn${guidePose || showPoses ? " on" : ""}`}
-              aria-pressed={showPoses}
-              aria-controls="pose-picker"
-              onClick={() => setShowPoses((v) => !v)}
+              className={`icon-btn guide-btn${guidePose || drawer ? " on" : ""}`}
+              aria-pressed={drawer}
+              aria-controls="capture-drawer"
+              onClick={() => setDrawer((v) => !v)}
               disabled={shooting}
-              title={showPoses ? "Hide poses" : "Show poses"}
+              title={drawer ? "Hide poses and looks" : "Show poses and looks"}
             >
               <Icon name="guide" />
-              <span className="visually-hidden">{showPoses ? "Hide poses" : "Show poses"}</span>
+              <span className="visually-hidden">{drawer ? "Hide poses and looks" : "Show poses and looks"}</span>
             </button>
             <button
               type="button"
@@ -544,149 +555,166 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
           </p>
         </div>
 
-        {showPoses && (
-          <div id="pose-picker" ref={posesRef} className="pose-picker" role="radiogroup" aria-label="Pose to copy">
-            <button
-              type="button"
-              role="radio"
-              aria-checked={!guidePose}
-              className={`pose-pick${!guidePose ? " on" : ""}`}
-              onClick={() => chooseGuide(null)}
-              disabled={shooting}
-            >
-              <span className="pose-pick-thumb pose-pick-none" aria-hidden="true">
-                <Icon name="close" size={18} />
-              </span>
-              <span className="pose-pick-name">No pose</span>
-            </button>
-            {POSES.filter((p) => POSE_PHOTOS[p.id]).map((p) => {
-              const locked = !canUse(p);
-              return (
+        <div className="capture-dock" {...dockSwipe}>
+          <button
+            type="button"
+            className={`capture-drawer-toggle${drawer ? " open" : ""}`}
+            aria-expanded={drawer}
+            aria-controls="capture-drawer"
+            onClick={() => setDrawer((v) => !v)}
+            title={drawer ? "Hide poses and looks (or swipe down)" : "Poses and looks (or swipe up)"}
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 15l6-6 6 6" />
+            </svg>
+            <span className="visually-hidden">{drawer ? "Hide poses and looks" : "Show poses and looks"}</span>
+          </button>
+          <div id="capture-drawer" className={`capture-drawer${drawer ? " open" : ""}`} inert={!drawer}>
+            <div className="capture-drawer-inner">
+              <div id="pose-picker" ref={posesRef} className="pose-picker" role="radiogroup" aria-label="Pose to copy">
                 <button
-                  key={p.id}
                   type="button"
                   role="radio"
-                  aria-checked={guidePose?.id === p.id}
-                  className={`pose-pick${guidePose?.id === p.id ? " on" : ""}${locked ? " locked" : ""}`}
-                  onClick={() => chooseGuide(p)}
-                  disabled={shooting || locked}
-                  title={locked ? `${p.title}: a Pro pose` : p.title}
+                  aria-checked={!guidePose}
+                  className={`pose-pick${!guidePose ? " on" : ""}`}
+                  onClick={() => chooseGuide(null)}
+                  disabled={shooting}
                 >
-                  <PoseThumb poseId={p.id} />
-                  <span className="pose-pick-name">{p.title}</span>
-                  {locked && <span className="guide-pro">Pro</span>}
+                  <span className="pose-pick-thumb pose-pick-none" aria-hidden="true">
+                    <Icon name="close" size={18} />
+                  </span>
+                  <span className="pose-pick-name">No pose</span>
                 </button>
-              );
-            })}
-            {!isPro && (
-              <button
-                type="button"
-                className="pose-pick pose-pick-pro"
-                onClick={() => {
-                  cancel();
-                  onNeedPro("Every pose is part of Pro.");
-                }}
-                disabled={shooting}
-              >
-                <span className="pose-pick-thumb pose-pick-none" aria-hidden="true">
-                  <Icon name="star" size={18} />
-                </span>
-                <span className="pose-pick-name">Get all poses</span>
-              </button>
-            )}
+                {POSES.filter((p) => POSE_PHOTOS[p.id]).map((p) => {
+                  const locked = !canUse(p);
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={guidePose?.id === p.id}
+                      className={`pose-pick${guidePose?.id === p.id ? " on" : ""}${locked ? " locked" : ""}`}
+                      onClick={() => chooseGuide(p)}
+                      disabled={shooting || locked}
+                      title={locked ? `${p.title}: a Pro pose` : p.title}
+                    >
+                      <PoseThumb poseId={p.id} />
+                      <span className="pose-pick-name">{p.title}</span>
+                      {locked && <span className="guide-pro">Pro</span>}
+                    </button>
+                  );
+                })}
+                {!isPro && (
+                  <button
+                    type="button"
+                    className="pose-pick pose-pick-pro"
+                    onClick={() => {
+                      cancel();
+                      onNeedPro("Every pose is part of Pro.");
+                    }}
+                    disabled={shooting}
+                  >
+                    <span className="pose-pick-thumb pose-pick-none" aria-hidden="true">
+                      <Icon name="star" size={18} />
+                    </span>
+                    <span className="pose-pick-name">Get all poses</span>
+                  </button>
+                )}
+              </div>
+
+            <div ref={filtersRef} className="capture-filters" role="radiogroup" aria-label="Photo look">
+              {FILTERS.map((f) => (
+                <label key={f.id} className={`filter-pill${filter === f.id ? " on" : ""}`}>
+                  <input type="radio" name="capture-filter" checked={filter === f.id} onChange={() => onFilter?.(f.id)} disabled={!onFilter || shooting} />
+                  <span className="filter-dot" style={{ filter: f.css }} aria-hidden="true" />
+                  {f.name}
+                  {f.pro && !isPro && <span className="pill-pro">Pro</span>}
+                </label>
+              ))}
+            </div>
+            </div>
           </div>
-        )}
 
-        <div ref={filtersRef} className="capture-filters" role="radiogroup" aria-label="Photo look">
-          {FILTERS.map((f) => (
-            <label key={f.id} className={`filter-pill${filter === f.id ? " on" : ""}`}>
-              <input type="radio" name="capture-filter" checked={filter === f.id} onChange={() => onFilter?.(f.id)} disabled={!onFilter || shooting} />
-              <span className="filter-dot" style={{ filter: f.css }} aria-hidden="true" />
-              {f.name}
-              {f.pro && !isPro && <span className="pill-pro">Pro</span>}
-            </label>
-          ))}
-        </div>
+          <footer className="capture-controls">
+            {modeHint && !shooting && (
+              <span key={modeHint.key} className="mode-hint" aria-hidden="true">
+                {modeHint.text}
+              </span>
+            )}
+            <div className="seg" role="radiogroup" aria-label="Countdown before each photo">
+              {TIMERS.map((s) => (
+                <label key={s} className={timer === s ? "on" : undefined}>
+                  <input
+                    type="radio"
+                    name="timer"
+                    checked={timer === s}
+                    onChange={() => {
+                      setTimer(s);
+                      showModeHint(mode, s);
+                    }}
+                    disabled={shooting}
+                  />
+                  {s ? `${s}s` : "Off"}
+                </label>
+              ))}
+            </div>
 
-        <footer className="capture-controls">
-          {modeHint && !shooting && (
-            <span key={modeHint.key} className="mode-hint" aria-hidden="true">
-              {modeHint.text}
-            </span>
-          )}
-          <div className="seg" role="radiogroup" aria-label="Countdown before each photo">
-            {TIMERS.map((s) => (
-              <label key={s} className={timer === s ? "on" : undefined}>
+            <button
+              type="button"
+              className="shutter"
+              onClick={() => shoot()}
+              disabled={!ready || shooting || targets.length === 0}
+              aria-label={mode === "all" && !guidePose ? `Take ${targets.length} photos in a row` : "Take one photo"}
+            >
+              {shooting && <span className="shutter-ring" />}
+            </button>
+
+            <div className="seg" role="radiogroup" aria-label="How many photos">
+              <label className={mode === "one" ? "on" : undefined}>
                 <input
                   type="radio"
-                  name="timer"
-                  checked={timer === s}
+                  name="shoot-mode"
+                  checked={mode === "one"}
                   onChange={() => {
-                    setTimer(s);
-                    showModeHint(mode, s);
+                    setMode("one");
+                    showModeHint("one", timer);
                   }}
                   disabled={shooting}
                 />
-                {s ? `${s}s` : "Off"}
+                One
               </label>
-            ))}
-          </div>
+              <label className={mode === "all" ? "on" : undefined}>
+                <input
+                  type="radio"
+                  name="shoot-mode"
+                  checked={mode === "all"}
+                  onChange={() => {
+                    setMode("all");
+                    showModeHint("all", timer);
+                  }}
+                  disabled={shooting || targets.length < 2 || Boolean(guidePose)}
+                />
+                All{targets.length > 1 ? ` ${targets.length}` : ""}
+              </label>
+            </div>
+          </footer>
 
-          <button
-            type="button"
-            className="shutter"
-            onClick={() => shoot()}
-            disabled={!ready || shooting || targets.length === 0}
-            aria-label={mode === "all" && !guidePose ? `Take ${targets.length} photos in a row` : "Take one photo"}
-          >
-            {shooting && <span className="shutter-ring" />}
-          </button>
-
-          <div className="seg" role="radiogroup" aria-label="How many photos">
-            <label className={mode === "one" ? "on" : undefined}>
-              <input
-                type="radio"
-                name="shoot-mode"
-                checked={mode === "one"}
-                onChange={() => {
-                  setMode("one");
-                  showModeHint("one", timer);
+          {ring && (
+            <div className="capture-more">
+              <button
+                type="button"
+                className="btn-link"
+                aria-expanded={more}
+                aria-controls="capture-options"
+                onClick={() => {
+                  setMore((m) => !m);
                 }}
-                disabled={shooting}
-              />
-              One
-            </label>
-            <label className={mode === "all" ? "on" : undefined}>
-              <input
-                type="radio"
-                name="shoot-mode"
-                checked={mode === "all"}
-                onChange={() => {
-                  setMode("all");
-                  showModeHint("all", timer);
-                }}
-                disabled={shooting || targets.length < 2 || Boolean(guidePose)}
-              />
-              All{targets.length > 1 ? ` ${targets.length}` : ""}
-            </label>
-          </div>
-        </footer>
-
-        {ring && (
-          <div className="capture-more">
-            <button
-              type="button"
-              className="btn-link"
-              aria-expanded={more}
-              aria-controls="capture-options"
-              onClick={() => {
-                setMore((m) => !m);
-              }}
-            >
-              {more ? "Hide ring light settings" : "Ring light settings"}
-            </button>
-          </div>
-        )}
+              >
+                {more ? "Hide ring light settings" : "Ring light settings"}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </dialog>
   );
