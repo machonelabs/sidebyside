@@ -13,7 +13,7 @@ export const PRO_REGULAR_PRICE = process.env.NEXT_PUBLIC_PRO_REGULAR_PRICE_LABEL
 export const PRO_SALE_PERCENT = Number(process.env.NEXT_PUBLIC_PRO_SALE_PERCENT || 0) || null;
 export const PRO_SALE_ENDS = process.env.NEXT_PUBLIC_PRO_SALE_ENDS ? new Date(process.env.NEXT_PUBLIC_PRO_SALE_ENDS) : null;
 export const PRO_SALE_ENDS_LABEL = PRO_SALE_ENDS
-  ? PRO_SALE_ENDS.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })
+  ? PRO_SALE_ENDS.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/Toronto" })
   : null;
 
 /** Strips a signed-in free account keeps in its album. Pro keeps any number. */
