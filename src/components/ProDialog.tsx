@@ -27,6 +27,12 @@ const proFrames = FRAMES.filter((f) => f.pro).length;
 export function ProDialog({ open, onClose, reason, preview, children }: Props) {
   const ref = useModalDialog(open);
   const [busy, setBusy] = useState(false);
+  // Coming Back from Stripe restores this page from the browser cache with the button still "opening".
+  useEffect(() => {
+    const reset = (e: PageTransitionEvent) => e.persisted && setBusy(false);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
   const [error, setError] = useState<string | null>(null);
   const account = useAccount();
   const needsSignIn = account.enabled && account.loaded && !account.signedIn;
@@ -38,7 +44,8 @@ export function ProDialog({ open, onClose, reason, preview, children }: Props) {
     setBusy(true);
     setError(null);
     try {
-      await startCheckout();
+      // Sign-in opened instead of checkout: the page stays, so the button must too.
+      if ((await startCheckout()) === "signin") setBusy(false);
     } catch (e) {
       setError(errorText(e, "Checkout couldn't start."));
       setBusy(false);

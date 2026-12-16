@@ -113,15 +113,20 @@ export const myDataApi = {
   remove: () => request<{ deleted: true; strips: number }>("/api/me/data", DELETE),
 };
 
-export async function startCheckout(): Promise<void> {
+/**
+ * Sends the buyer to Stripe Checkout. Resolves "redirect" when the browser is leaving for checkout,
+ * or "signin" when it opened the sign-in window instead, so the caller can put its button back.
+ */
+export async function startCheckout(): Promise<"redirect" | "signin"> {
   try {
     window.location.assign((await proApi.checkout(partnerCode())).url);
+    return "redirect";
   } catch (e) {
     // Buying needs an account: open sign-in, and come back to the same page afterwards.
     const clerk = (window as unknown as { Clerk?: { openSignIn: (o: Record<string, unknown>) => void } }).Clerk;
     if (e instanceof ApiError && e.status === 401 && clerk) {
       clerk.openSignIn({ forceRedirectUrl: window.location.href, signUpForceRedirectUrl: window.location.href });
-      return;
+      return "signin";
     }
     throw e;
   }
