@@ -114,6 +114,8 @@ export const myDataApi = {
 };
 
 const CHECKOUT_AFTER_SIGN_IN = "sbs-checkout-after-signin";
+/** Added to the address a Pro button's sign-in returns to. */
+export const CHECKOUT_PARAM = "checkout";
 /** How long a "buy after signing in" intent lasts, so a later, unrelated sign-in doesn't open checkout. */
 const CHECKOUT_INTENT_MS = 15 * 60 * 1000;
 
@@ -149,8 +151,11 @@ export async function startCheckout(): Promise<"redirect" | "signin"> {
     // Buying needs an account: open sign-in, and come back to the same page afterwards.
     const clerk = (window as unknown as { Clerk?: { openSignIn: (o: Record<string, unknown>) => void } }).Clerk;
     if (e instanceof ApiError && e.status === 401 && clerk) {
+      // Only this sign-in comes back with ?checkout=1, so signing in from the header never opens checkout.
       markCheckoutAfterSignIn();
-      clerk.openSignIn({ forceRedirectUrl: window.location.href, signUpForceRedirectUrl: window.location.href });
+      const back = new URL(window.location.href);
+      back.searchParams.set(CHECKOUT_PARAM, "1");
+      clerk.openSignIn({ forceRedirectUrl: back.href, signUpForceRedirectUrl: back.href });
       return "signin";
     }
     throw e;

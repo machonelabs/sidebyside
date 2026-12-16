@@ -158,7 +158,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <UsageBeacon />
             </Suspense>
             <HeaderScroll />
-            <CheckoutAfterSignIn />
+            <Suspense fallback={null}>
+              <CheckoutAfterSignIn />
+            </Suspense>
           </Providers>
         </AccountShell>
         <ServiceWorker />
