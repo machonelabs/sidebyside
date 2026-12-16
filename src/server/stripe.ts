@@ -33,7 +33,7 @@ export async function proPriceId(): Promise<string | null> {
 }
 
 /** Launch discount applied to every checkout while it's active in Stripe. */
-export const SALE_PROMO_CODE = process.env.STRIPE_SALE_PROMO_CODE ?? "LAUNCH20";
+export const SALE_PROMO_CODE = process.env.STRIPE_SALE_PROMO_CODE ?? "LAUNCH25";
 
 const promoCache = new Map<string, { id: string | null; at: number }>();
 

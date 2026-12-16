@@ -78,7 +78,7 @@ const securityHeaders = [
 /**
  * The Pro price comes from Stripe, read once per build:
  * - the list price: the active price with lookup key STRIPE_PRO_PRICE_LOOKUP_KEY (default "sidebyside_pro")
- * - an optional launch discount: the active promotion code STRIPE_SALE_PROMO_CODE (default "LAUNCH20"),
+ * - an optional launch discount: the active promotion code STRIPE_SALE_PROMO_CODE (default "LAUNCH25"),
  *   which checkout applies automatically until it expires.
  * With a discount, the site shows the list price crossed out, the sale price and "x% off".
  * Changing either in Stripe triggers a redeploy (Stripe webhook → Vercel deploy hook).
@@ -95,7 +95,7 @@ async function stripePricing(): Promise<PriceInfo | null> {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) return null;
   const lookup = process.env.STRIPE_PRO_PRICE_LOOKUP_KEY || "sidebyside_pro";
-  const saleCode = process.env.STRIPE_SALE_PROMO_CODE ?? "LAUNCH20";
+  const saleCode = process.env.STRIPE_SALE_PROMO_CODE ?? "LAUNCH25";
   const get = async <T,>(path: string): Promise<T> => {
     const res = await fetch(`https://api.stripe.com/v1/${path}`, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(8000) });
     if (!res.ok) throw new Error(`Stripe ${res.status} on ${path.split("?")[0]}`);
