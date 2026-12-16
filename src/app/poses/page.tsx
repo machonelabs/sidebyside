@@ -17,9 +17,9 @@ export default function PosesPage() {
         <span className="eyebrow">Guide</span>
         <h1>Pose ideas</h1>
         <p className="muted">
-          A few ideas for when you&apos;re not sure what to do in front of the camera. Each one has a real photo of the pose; hover over it, or press{" "}
-          <strong>How to</strong>, to watch a figure move into it. Press <strong>Try it</strong> and the booth&apos;s camera opens with that same moving cut-out
-          to line yourself up with. The booth classics are free; the others are Pro, and everyone gets two free tries.
+          A few ideas for when you&apos;re not sure what to do in front of the camera, each with a real photo of the pose. Press <strong>Try it</strong> and the
+          booth&apos;s camera opens with that photo faded over your picture: move it, resize it, then start the timer and copy it. The booth classics are free;
+          the others are Pro, and everyone gets two free tries.
         </p>
       </header>
 
@@ -45,7 +45,7 @@ export default function PosesPage() {
           <div className="grid-3">
             {posesInGroup(g.id).map((p) => (
               <article key={p.id} className="pose-card">
-                <PoseCardMedia poseId={p.id} title={p.title} />
+                <PoseCardMedia poseId={p.id} />
                 <h3>{p.title}</h3>
                 <p>{p.how}</p>
                 {p.tip && <p className="tip">{p.tip}</p>}

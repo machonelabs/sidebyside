@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyFilter, FILTERS, isProFilter } from "./filters";
 import { isFreeGuide, POSES } from "./poses";
-import { getPoseGuide } from "./poseGuides";
+import { POSE_PHOTOS } from "@/content/posePhotos";
 import { settingsUsePro } from "./settings";
 import { DEFAULT_TEXT } from "./text";
 
@@ -33,8 +33,8 @@ describe("filters", () => {
 });
 
 describe("pose guides", () => {
-  it("has an outline for every pose", () => {
-    for (const p of POSES) expect(getPoseGuide(p.id), p.id).not.toBeNull();
+  it("has a photo to copy for every pose", () => {
+    for (const p of POSES) expect(POSE_PHOTOS[p.id], p.id).toBeDefined();
   });
 
   it("makes the booth classics free and keeps the rest Pro", () => {

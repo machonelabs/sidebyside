@@ -8,9 +8,9 @@ import { useModalDialog } from "@/hooks/useModalDialog";
 import { useSwipe } from "@/hooks/useSwipe";
 import { FILTERS, filterCss, type FilterId } from "@/lib/filters";
 import { captureVideoFrame, type PreparedPhoto } from "@/lib/image";
-import { getPoseGuide } from "@/lib/poseGuides";
+import { POSE_PHOTOS } from "@/content/posePhotos";
 import { Icon } from "../Icon";
-import { PoseFigure } from "../PoseFigure";
+import { DEFAULT_FIT, PoseOverlay, PoseOverlayTools, type OverlayFit } from "./PoseOverlay";
 import { useToast } from "../Providers";
 import { isFreeGuide, POSE_GROUPS, POSE_SEQUENCES, POSES, randomPoses, type Pose } from "@/lib/poses";
 import { poseGuideApi } from "@/lib/client/api";
@@ -87,7 +87,13 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
   const [prompt, setPrompt] = useState<string | null>(null);
   const [announce, setAnnounce] = useState("");
   const [more, setMore] = useState(false);
-  const [guidePose, setGuidePose] = useState<Pose | null>(null);
+  const [guidePose, setGuidePoseState] = useState<Pose | null>(null);
+  const [fit, setFit] = useState<OverlayFit>(DEFAULT_FIT);
+  /** Each new pose starts centred and full size; the fade they picked carries over. */
+  const setGuidePose = (pose: Pose | null) => {
+    setGuidePoseState(pose);
+    setFit((f) => ({ ...DEFAULT_FIT, opacity: f.opacity }));
+  };
   const [picker, setPicker] = useState(false);
   const [poseTipDismissed, setPoseTipDismissed] = useState(false);
   const [triesLeft, setTriesLeft] = useState<number | null>(null);
@@ -319,7 +325,8 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
     return captureVideoFrame(video, { mirror: mirrored, track: streamRef.current?.getVideoTracks()[0], step });
   }
 
-  async function shoot() {
+  /** `seconds` overrides the countdown, e.g. the pose panel's "Start timer" when the countdown is off. */
+  async function shoot(seconds = timer) {
     const video = videoRef.current;
     if (!video || !ready || shooting) return;
     const queue = mode === "all" ? targets : targets.slice(0, 1);
@@ -334,8 +341,8 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
         setShot(s + 1);
         setPrompt(poses[s] ?? null);
         setAnnounce(`Photo ${s + 1} of ${queue.length}${poses[s] ? `. Pose: ${poses[s]}` : ""}`);
-        const seconds = s === 0 || timer ? timer : GAP_WITHOUT_COUNTDOWN;
-        for (let c = seconds; c > 0; c--) {
+        const countFrom = s === 0 || seconds ? seconds : GAP_WITHOUT_COUNTDOWN;
+        for (let c = countFrom; c > 0; c--) {
           if (abortRef.current) return;
           setCount(c);
           haptic("select");
@@ -488,7 +495,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
               {error}
             </p>
           ) : (
-            <div className="capture-view" {...(picker || more ? {} : filterSwipe)}>
+            <div className="capture-view" {...(picker || more || guidePose ? {} : filterSwipe)}>
               <video
                 ref={videoRef}
                 playsInline
@@ -507,14 +514,30 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
               )}
               {portrait === "loading" && <div className="guide-chip portrait-chip">Getting portrait mode ready…</div>}
               {grid && <div className="capture-grid" aria-hidden="true" />}
-              {guidePose && <PoseFigure poseId={guidePose.id} variant="camera" />}
-              {guidePose && !shooting && (
-                <div className="guide-chip">
-                  <span>
-                    <strong>{guidePose.title}</strong> {guidePose.how}
-                  </span>
-                  <button type="button" className="btn-link" onClick={() => setGuidePose(null)}>
-                    Hide guide
+              {guidePose && <PoseOverlay poseId={guidePose.id} fit={fit} onFit={setFit} adjustable={!shooting && !picker} />}
+              {guidePose && !shooting && !picker && (
+                <div className="guide-chip pose-panel">
+                  <div className="pose-panel-head">
+                    <span>
+                      <strong>{guidePose.title}</strong> {guidePose.how}
+                    </span>
+                    <button type="button" className="btn-link" onClick={() => setGuidePose(null)}>
+                      Hide
+                    </button>
+                  </div>
+                  <p className="pose-panel-hint">Drag the photo to line it up with you. Pinch or scroll to resize.</p>
+                  <PoseOverlayTools fit={fit} onFit={setFit} />
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-small pose-panel-start"
+                    onClick={() => {
+                      const seconds = timer || 3;
+                      setTimer(seconds);
+                      void shoot(seconds);
+                    }}
+                    disabled={!ready || targets.length === 0}
+                  >
+                    Start {timer || 3}s timer
                   </button>
                 </div>
               )}
@@ -566,7 +589,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
                     <div>
                       <h3>Pose guide</h3>
                       <p>
-                        Pick a pose and line yourself up with the outline.
+                        Pick a pose and copy the photo. You can move, resize and fade it.
                         {!isPro && (
                           <>
                             {" "}
@@ -607,7 +630,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
                       <section key={g.id}>
                         <h4>{g.name}</h4>
                         <div className="guide-list">
-                          {POSES.filter((p) => p.group === g.id && getPoseGuide(p.id)).map((p) => (
+                          {POSES.filter((p) => p.group === g.id && POSE_PHOTOS[p.id]).map((p) => (
                             <button
                               key={p.id}
                               type="button"
@@ -671,7 +694,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
           <button
             type="button"
             className="shutter"
-            onClick={shoot}
+            onClick={() => shoot()}
             disabled={!ready || shooting || targets.length === 0}
             aria-label={mode === "all" ? `Take ${targets.length} photos in a row` : "Take one photo"}
           >
@@ -732,7 +755,8 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
 function PoseThumb({ poseId }: { poseId: string }) {
   return (
     <span className="guide-thumb" aria-hidden="true">
-      <PoseFigure poseId={poseId} variant="thumb" />
+      {/* eslint-disable-next-line @next/next/no-img-element -- static file in /public, already sized */}
+      <img src={`/photos/poses/${poseId}.jpg`} alt="" width={720} height={540} loading="lazy" decoding="async" />
     </span>
   );
 }

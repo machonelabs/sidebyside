@@ -3399,9 +3399,11 @@ dialog.capture .shutter:active {
   overflow: hidden;
   background: rgb(255 255 255 / 0.06);
 }
-.guide-thumb svg {
+.guide-thumb img {
+  display: block;
   width: 100%;
   height: 100%;
+  object-fit: cover;
 }
 .guide-upsell {
   display: flex;
@@ -3695,7 +3697,7 @@ html[data-scrolled] .site-header::before {
 .capture-grid {
   z-index: 1;
 }
-.pose-figure.camera {
+.pose-overlay {
   z-index: 2;
 }
 .capture-loading,
@@ -4038,41 +4040,8 @@ dialog.viewer::backdrop {
   cursor: default;
 }
 
-/* ---------- Pose figures ---------- */
+/* ---------- Pose cards ---------- */
 
-.pose-figure {
-  display: block;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-.pose-figure.camera {
-  position: absolute;
-  inset: 0;
-  animation: fadeIn 0.4s ease both;
-}
-.pose-figure-dim {
-  fill: rgb(0 0 0 / 0.42);
-}
-.pose-figure-edge {
-  color: rgb(255 255 255 / 0.9);
-}
-.pose-figure-edge path,
-.pose-figure-edge circle {
-  fill: none;
-  stroke: rgb(255 255 255 / 0.9);
-  stroke-dasharray: 3 2.5;
-}
-.pose-figure.thumb .pose-figure-dim {
-  fill: rgb(255 255 255 / 0.1);
-}
-.pose-figure.thumb .pose-figure-edge path,
-.pose-figure.thumb .pose-figure-edge circle {
-  stroke-dasharray: none;
-}
-.pose-figure.card {
-  color: color-mix(in srgb, var(--ink) 78%, transparent);
-}
 .pose-card-figure {
   aspect-ratio: 4 / 3;
   border-radius: var(--radius);
@@ -4420,8 +4389,7 @@ dialog.viewer::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gallery-open:disabled,
-  .pose-figure.camera {
+  .gallery-open:disabled {
     animation: none;
   }
   .mobile-nav > a:active,
@@ -7002,48 +6970,84 @@ body:has(.account-sheet) .feedback {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: opacity 0.25s ease;
 }
-.pose-card-media.is-showing img {
-  opacity: 0;
-}
-.pose-card-how {
+
+/* ---------- Pose photo over the camera ---------- */
+
+.pose-overlay {
   position: absolute;
   inset: 0;
-  animation: pose-how-in 0.25s ease;
+  overflow: hidden;
+  pointer-events: none;
+  animation: fadeIn 0.3s ease both;
 }
-@keyframes pose-how-in {
-  from {
-    opacity: 0;
-  }
-}
-.pose-card-toggle {
+.pose-overlay img {
   position: absolute;
-  right: 0.6rem;
-  bottom: 0.6rem;
-  padding: 0.35rem 0.75rem;
-  border: 0;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 0.55);
-  color: #fff;
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: center;
+  user-select: none;
+  -webkit-user-drag: none;
 }
-.pose-card-toggle:hover {
-  background: rgb(0 0 0 / 0.7);
+.pose-overlay-handle {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+.pose-overlay-handle:active {
+  cursor: grabbing;
+}
+.guide-chip.pose-panel {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.45rem;
+}
+.pose-panel-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+.pose-panel-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  color: rgb(255 255 255 / 0.72);
+}
+.pose-overlay-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.9rem;
+}
+.pose-overlay-tools .range-field {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 1 1 8rem;
+  min-width: 0;
+  font-size: 0.78rem;
+}
+.pose-overlay-tools .range-field > span {
+  font-size: inherit;
+}
+.pose-overlay-tools .range-field input {
+  flex: 1;
+  min-width: 0;
+}
+.pose-overlay-tools .btn-link.on {
+  color: #ffd84d;
+}
+.pose-panel-start {
+  align-self: center;
 }
 @media (prefers-reduced-motion: reduce) {
-  .pose-card-media img,
-  .pose-card-how {
-    transition: none;
+  .pose-overlay {
     animation: none;
   }
 }
-
 .album-limit {
   display: flex;
   flex-wrap: wrap;

@@ -39,7 +39,7 @@ const BENEFITS: { icon: Parameters<typeof Icon>[0]["name"]; title: string; body:
   {
     icon: "poses",
     title: `${POSES.filter((p) => !isFreeGuide(p.id)).length} pose guides`,
-    body: "An outline in the camera shows you exactly how to pose.",
+    body: "The pose photo sits faded over your camera, so you can copy it exactly.",
   },
   { icon: "users", title: "Pro for your person too", body: "Make a strip together and one other person gets Pro on their account, free." },
 ];
