@@ -12,9 +12,9 @@ export function SiteHeader() {
     <>
       <header className="site-header">
         <div className="page">
-          <Link href="/" className="logo" aria-label="Side by Side, home">
+          <Link href="/" className="logo" aria-label="Side by Side Booth, home">
             <LogoMark />
-            <span>Side by Side</span>
+            <span>Side by Side Booth</span>
           </Link>
           <nav className="nav" aria-label="Main">
             <Suspense fallback={<StaticNavLinks />}>

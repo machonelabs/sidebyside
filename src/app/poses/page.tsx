@@ -6,8 +6,8 @@ import { isFreeGuide, POSE_GROUPS, POSE_SEQUENCES, posesInGroup } from "@/lib/po
 
 export const metadata: Metadata = {
   alternates: { canonical: "/poses" },
-  title: "How to pose",
-  description: "Photo-booth pose ideas for solo shots, couples, friends and long-distance strips, plus four-frame stories to shoot in order.",
+  title: "Photo booth pose ideas, with real photos to copy",
+  description: "Photo booth pose ideas for solo shots, couples, friends and long-distance strips, each with a real photo you can copy in the camera, plus four-frame stories.",
 };
 
 export default function PosesPage() {

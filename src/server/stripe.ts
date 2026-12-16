@@ -9,7 +9,7 @@ export function getStripe(): Stripe {
   if (!env.stripeSecretKey) {
     throw new HttpError(503, "Payments aren't set up yet. Please check back soon.");
   }
-  client ??= new Stripe(env.stripeSecretKey, { appInfo: { name: "Side by Side" } });
+  client ??= new Stripe(env.stripeSecretKey, { appInfo: { name: "Side by Side Booth" } });
   return client;
 }
 

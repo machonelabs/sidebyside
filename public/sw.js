@@ -1,4 +1,4 @@
-/* Side by Side service worker.
+/* Side by Side Booth service worker.
  * - Makes the app installable and lets the booth open offline (Together mode works fully offline).
  * - Never caches API responses, so photos from shared booths are never stored here.
  * - Shows booth news (your person finished, your strip is ready) even when the site is closed.
@@ -93,7 +93,7 @@ self.addEventListener("push", (event) => {
       ? data.url
       : "/notifications";
   event.waitUntil(
-    self.registration.showNotification(data.title || "Side by Side", {
+    self.registration.showNotification(data.title || "Side by Side Booth", {
       body: data.body || "",
       icon: "/pwa-icon/192",
       badge: "/pwa-icon/192",

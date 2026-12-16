@@ -9,9 +9,9 @@ export const FEEDBACK_TO = process.env.FEEDBACK_TO_EMAIL?.trim() || "feedback.si
 /**
  * Resend's shared test sender works without a verified domain, but only to the
  * email address that owns the Resend account. Once you verify your domain, set
- * FEEDBACK_FROM_EMAIL (e.g. "Side by Side <feedback@yourdomain.com>").
+ * FEEDBACK_FROM_EMAIL (e.g. "Side by Side Booth <feedback@yourdomain.com>").
  */
-const FEEDBACK_FROM = process.env.FEEDBACK_FROM_EMAIL?.trim() || "Side by Side <onboarding@resend.dev>";
+const FEEDBACK_FROM = process.env.FEEDBACK_FROM_EMAIL?.trim() || "Side by Side Booth <onboarding@resend.dev>";
 const LIST = "sbs:feedback";
 
 export type Feedback = FeedbackItem;
@@ -21,7 +21,7 @@ const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
 export function feedbackEmail(f: Feedback) {
   const when = new Date(f.createdAt).toUTCString();
   return {
-    subject: `${stars(f.rating)} Side by Side feedback`,
+    subject: `${stars(f.rating)} Side by Side Booth feedback`,
     text: [
       `Rating: ${stars(f.rating)} (${f.rating}/5)`,
       `Page: ${f.page}`,

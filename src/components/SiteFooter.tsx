@@ -12,7 +12,7 @@ export function SiteFooter() {
       <div className="page">
         <div>
           <p className="logo">
-            <LogoMark size={20} /> Side by Side
+            <LogoMark size={20} /> Side by Side Booth
           </p>
           <p>{site.footer.blurb}</p>
           {credited.length > 0 && (

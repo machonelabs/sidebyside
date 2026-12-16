@@ -53,7 +53,7 @@ export function InstallPrompt() {
     if (yes) {
       haptic("success");
       void celebrate(null);
-      toast("Side by Side is on your home screen.", "success");
+      toast("Side by Side Booth is on your home screen.", "success");
     }
   }
 

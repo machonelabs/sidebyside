@@ -479,7 +479,7 @@ function EmailRow({
               <span className="mail-meta">Live preview · example values</span>
             </div>
             <div className="mail-inbox">
-              <span className="mail-inbox-from">Side by Side</span>
+              <span className="mail-inbox-from">Side by Side Booth</span>
               <span className="mail-inbox-subject">{preview?.subject ?? draft.subject}</span>
             </div>
             {view === "text" ? (

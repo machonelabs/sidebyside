@@ -40,11 +40,11 @@ const siteUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Side by Side Photobooth: free online photo booth, together or far apart",
-    template: "%s · Side by Side",
+    default: "Side by Side Booth: free online photobooth, together or far apart",
+    template: "%s · Side by Side Booth",
   },
   description: site.description,
-  applicationName: "Side by Side",
+  applicationName: "Side by Side Booth",
   keywords: [
     "side by side photobooth",
     "side by side photo booth",
@@ -63,10 +63,10 @@ export const metadata: Metadata = {
   publisher: "Mach One Labs",
   category: "photography",
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
-  appleWebApp: { capable: true, title: "Side by Side", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Side by Side Booth", statusBarStyle: "default" },
   openGraph: {
-    siteName: "Side by Side",
-    title: "Side by Side Photobooth: free online photo booth, together or far apart",
+    siteName: "Side by Side Booth",
+    title: "Side by Side Booth: free online photobooth, together or far apart",
     description: "Make photo-booth strips on your phone or laptop, together or with someone far away. Download or print them at true size. Free, no app.",
     type: "website",
     locale: "en_US",
@@ -74,7 +74,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Side by Side Photobooth: free online photo booth",
+    title: "Side by Side Booth: free online photobooth",
     description: "Photo-booth strips on your phone or laptop, together or far apart. Free, no app.",
     images: ["/og.jpg"],
   },

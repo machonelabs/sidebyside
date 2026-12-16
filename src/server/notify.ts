@@ -84,7 +84,7 @@ export function emailFor(msg: Message, origin: string, firstName: string | null)
     subject: msg.title,
     paragraphs: [msg.body],
     button: { label: msg.action, href: new URL(msg.path, origin).href },
-    reason: "You're receiving this because you're in a shared booth on Side by Side.",
+    reason: "You're receiving this because you're in a shared booth on Side by Side Booth.",
   });
 }
 

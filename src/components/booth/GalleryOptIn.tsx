@@ -174,7 +174,7 @@ export function GalleryOptIn({ state, remote, complete, watermark }: { state: Bo
       </label>
       <label className="check">
         <input type="checkbox" checked={understand} onChange={(e) => setUnderstand(e.target.checked)} />
-        <span>I understand a Side by Side moderator will look at it before it appears, and that I can take it down whenever I like.</span>
+        <span>I understand a Side by Side Booth moderator will look at it before it appears, and that I can take it down whenever I like.</span>
       </label>
       <button type="button" className="btn btn-small" onClick={submit} disabled={!agree || !understand || busy || !complete}>
         {busy ? "Sending…" : "Offer to the gallery"}

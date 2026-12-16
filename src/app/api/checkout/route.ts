@@ -42,7 +42,7 @@ export const POST = handle(async (req: Request) => {
       priceId
         ? { price: priceId, quantity: 1 }
         : {
-            price_data: { currency: fallback!.currency, unit_amount: fallback!.cents, product_data: { name: "Side by Side Pro" } },
+            price_data: { currency: fallback!.currency, unit_amount: fallback!.cents, product_data: { name: "Side by Side Booth Pro" } },
             quantity: 1,
           },
     ],

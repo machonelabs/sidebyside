@@ -11,7 +11,7 @@ import type { KV } from "./kv";
  *   communications.<app>@machonelabs.com  sends to customers
  *   feedback.<app>@machonelabs.com        receives feedback
  */
-export const APP_NAME = "Side by Side";
+export const APP_NAME = "Side by Side Booth";
 const COMPANY = "Mach One Labs";
 
 export const MAIL_FROM = () =>

@@ -11,7 +11,7 @@ const SAMPLE_PPI = 180;
 export interface SampleLook {
   frameId?: string;
   filter?: FilterId;
-  /** The "made with Side by Side" line that free strips carry. */
+  /** The "made with Side by Side Booth" line that free strips carry. */
   watermark?: boolean;
 }
 

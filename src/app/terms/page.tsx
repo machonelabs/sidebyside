@@ -11,7 +11,7 @@ export default function TermsPage() {
     <div className="page section prose">
       <span className="eyebrow">The small print</span>
       <h1>Terms of use</h1>
-      <p>By using Side by Side you agree to these terms. They&apos;re short, we promise.</p>
+      <p>By using Side by Side Booth you agree to these terms. They&apos;re short, we promise.</p>
 
       <h2>Your photos are yours</h2>
       <p>
@@ -40,7 +40,7 @@ export default function TermsPage() {
 
       <h2>No warranty</h2>
       <p>
-        Side by Side is provided as is. Download any strip you care about: shared booths are deleted after 24 hours and
+        Side by Side Booth is provided as is. Download any strip you care about: shared booths are deleted after 24 hours and
         cannot be recovered.
       </p>
 

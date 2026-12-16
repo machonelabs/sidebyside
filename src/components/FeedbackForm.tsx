@@ -156,7 +156,7 @@ export function FeedbackForm({ variant, initialRating = 0, nudge, onClose, onSen
       <div className={`fb fb-${variant} fb-step`}>
         <div className="fb-head">
           <h2 ref={headingRef} tabIndex={-1} className="fb-title" id={`${ids}-q`}>
-            {nudge ? "How did your strip turn out?" : "How's Side by Side for you?"}
+            {nudge ? "How did your strip turn out?" : "How's Side by Side Booth for you?"}
           </h2>
           {close}
         </div>

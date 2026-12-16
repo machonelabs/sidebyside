@@ -49,7 +49,7 @@ export function GuidePage({ guide: g }: { guide: Guide }) {
             {
               "@type": "BreadcrumbList",
               itemListElement: [
-                { "@type": "ListItem", position: 1, name: "Side by Side", item: `${base()}/` },
+                { "@type": "ListItem", position: 1, name: "Side by Side Booth", item: `${base()}/` },
                 { "@type": "ListItem", position: 2, name: g.eyebrow, item: url },
               ],
             },

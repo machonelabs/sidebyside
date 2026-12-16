@@ -443,7 +443,7 @@ function drawWatermark(ctx: Ctx, opts: RenderOptions, width: number, height: num
   ctx.textBaseline = "middle";
   ctx.fillStyle = opts.frame.ink;
   ctx.globalAlpha = 0.5;
-  ctx.fillText(opts.watermark ?? "", width / 2, height - Math.max(margin * 0.42, size));
+  ctx.fillText(opts.watermark ?? "", width / 2, height - Math.max(margin * 0.42, size), Math.max(1, width - margin * 2));
   ctx.restore();
 }
 

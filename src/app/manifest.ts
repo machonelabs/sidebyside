@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Side by Side: photo booth",
+    name: "Side by Side Booth",
     short_name: "Side by Side",
     description: "A little photo booth, wherever you are. Make, download and print photo strips together or from miles apart.",
     id: "/",

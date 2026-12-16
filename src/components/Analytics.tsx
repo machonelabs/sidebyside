@@ -60,7 +60,7 @@ export function Analytics() {
     <section className="consent" role="dialog" aria-modal="false" aria-labelledby="consent-title" aria-describedby="consent-text">
       <h2 id="consent-title">Cookies</h2>
       <p id="consent-text">
-        May we use Google Analytics cookies to see which pages people visit, so we can improve Side by Side? Your photos are never part of this.
+        May we use Google Analytics cookies to see which pages people visit, so we can improve Side by Side Booth? Your photos are never part of this.
       </p>
       {more && (
         <ul id="consent-details" className="consent-details">

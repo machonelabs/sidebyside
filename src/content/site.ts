@@ -17,7 +17,7 @@
  */
 
 export const site = {
-  name: "Side by Side",
+  name: "Side by Side Booth",
   tagline: "A photo booth that works from anywhere.",
   description:
     "Free online photo booth: make photo-booth strips on your phone or laptop, together or with someone far away. Download them or print at true 2×6 size. No app, no account needed.",
@@ -64,7 +64,7 @@ export const site = {
       title: "How it compares with a booth at the mall",
       intro: "A real photo booth is great. This is for the times you can't get to one, or can't get there together.",
       themLabel: "Photo booth",
-      usLabel: "Side by Side",
+      usLabel: "Side by Side Booth",
       rows: [
         {
           label: "Cost",
@@ -121,7 +121,7 @@ export const site = {
         name: "Pro",
         blurb: "Every layout, frame and font. Pay once and keep it on all your devices.",
         points: [
-          "No “made with Side by Side” line on your strips",
+          "No “made with Side by Side Booth” line on your strips",
           "All {allLayouts} layouts and {allFrames} frames, plus new frames each month",
           "More fonts, text colours, and words on photos",
           "Keep every strip in your album, not just {albumStrips}",

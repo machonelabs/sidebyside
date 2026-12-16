@@ -4,7 +4,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
   title: "Privacy & your photos",
-  description: "Exactly what happens to your photos on Side by Side, in plain language.",
+  description: "Exactly what happens to your photos on Side by Side Booth, in plain language.",
 };
 
 export default function PrivacyPage() {
@@ -13,7 +13,7 @@ export default function PrivacyPage() {
       <span className="eyebrow">Plain-language privacy</span>
       <h1>Your photos, and what we do with them</h1>
       <p className="lede">
-        Short version: as little as possible. Side by Side is a tool, not a photo service. We don&apos;t look at your pictures, we don&apos;t analyse them, and
+        Short version: as little as possible. Side by Side Booth is a tool, not a photo service. We don&apos;t look at your pictures, we don&apos;t analyse them, and
         we don&apos;t keep them.
       </p>
 
@@ -75,7 +75,7 @@ export default function PrivacyPage() {
       <h2 id="feedback">Ratings and feedback</h2>
       <ul>
         <li>
-          If you send a rating or note, it&apos;s emailed to the Side by Side team and kept so we can read it, along with the email address you give us so we can
+          If you send a rating or note, it&apos;s emailed to the Side by Side Booth team and kept so we can read it, along with the email address you give us so we can
           reply. We don&apos;t add it to any mailing list.
         </li>
       </ul>
@@ -100,7 +100,7 @@ export default function PrivacyPage() {
           For a strip made Apart, <strong>both people</strong> must agree separately. If either says no, the copy is deleted.
         </li>
         <li>
-          This is the one place a human sees your photo: a Side by Side moderator reviews each strip before it goes public, to keep the gallery safe. Strips not
+          This is the one place a human sees your photo: a Side by Side Booth moderator reviews each strip before it goes public, to keep the gallery safe. Strips not
           approved within 30 days are deleted automatically.
         </li>
         <li>
