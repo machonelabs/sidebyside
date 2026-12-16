@@ -407,7 +407,6 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
               aria-pressed={ring}
               onClick={() => {
                 setRing((r) => !r);
-                setPicker(false);
                 setMore(!ring);
               }}
               title="Ring light: a soft glow around the preview. Turn your screen brightness up for the best light."
@@ -692,7 +691,6 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
               aria-controls="capture-options"
               onClick={() => {
                 setMore((m) => !m);
-                setPicker(false);
               }}
             >
               {more ? "Hide ring light settings" : "Ring light settings"}
