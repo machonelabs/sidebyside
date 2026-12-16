@@ -12,9 +12,7 @@ import { POSE_PHOTOS } from "@/content/posePhotos";
 import { Icon } from "../Icon";
 import { DEFAULT_FIT, PoseOverlay, PoseOverlayTools, type OverlayFit } from "./PoseOverlay";
 import { useToast } from "../Providers";
-import { isFreeGuide, POSE_GROUPS, POSE_SEQUENCES, POSES, randomPoses, type Pose } from "@/lib/poses";
-import { poseGuideApi } from "@/lib/client/api";
-import { ApiError, errorText } from "@/lib/client/request";
+import { isFreeGuide, POSE_SEQUENCES, POSES, randomPoses, type Pose } from "@/lib/poses";
 
 interface Props {
   open: boolean;
@@ -94,12 +92,9 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
     setGuidePoseState(pose);
     setFit((f) => ({ ...DEFAULT_FIT, opacity: f.opacity }));
   };
-  const [picker, setPicker] = useState(false);
-  const [poseTipDismissed, setPoseTipDismissed] = useState(false);
-  const [triesLeft, setTriesLeft] = useState<number | null>(null);
-  const [guideError, setGuideError] = useState<string | null>(null);
-  const [unlocking, setUnlocking] = useState(false);
-  const unlockedRef = useRef(new Set<string>());
+  /** The row of poses under the camera; open by default, the pose button hides it. */
+  const [showPoses, setShowPoses] = useState(true);
+  const posesRef = useRef<HTMLDivElement>(null);
   const [modeHint, setModeHint] = useState<{
     text: string;
     key: number;
@@ -149,6 +144,11 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
       behavior: "smooth",
     });
   }, [open, filter]);
+
+  useEffect(() => {
+    if (!open || !showPoses) return;
+    posesRef.current?.querySelector(".pose-pick.on")?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+  }, [open, showPoses, guidePose]);
 
   const stop = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -231,47 +231,22 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, ready, facing, portrait === "off"]);
 
-  async function openPicker() {
-    setPicker((p) => !p);
-    setMore(false);
-    setGuideError(null);
-    if (isPro) return;
-    try {
-      const status = await poseGuideApi.status();
-      setTriesLeft(status.pro ? null : status.remaining);
-    } catch {
-      setTriesLeft(null);
-    }
-  }
+  const canUse = (pose: Pose) => isPro || isFreeGuide(pose.id);
 
-  async function chooseGuide(pose: Pose): Promise<boolean> {
-    setGuideError(null);
-    if (isPro || isFreeGuide(pose.id) || unlockedRef.current.has(pose.id)) {
-      setGuidePose(pose);
-      setPicker(false);
-      return true;
-    }
-    setUnlocking(true);
-    try {
-      const status = await poseGuideApi.unlock(pose.id);
-      unlockedRef.current.add(pose.id);
-      setTriesLeft(status.remaining);
-      setGuidePose(pose);
-      setPicker(false);
-      return true;
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 402) setTriesLeft(0);
-      setGuideError(errorText(err, "That didn't work. Try again."));
-      return false;
-    } finally {
-      setUnlocking(false);
-    }
+  /** Picking a pose turns on its photo and switches to one photo at a time, so each shot can copy it. */
+  function chooseGuide(pose: Pose | null) {
+    if (pose && !canUse(pose)) return;
+    setGuidePose(pose);
+    if (pose) setMode("one");
   }
 
   const applyStart = useEffectEvent((s: CameraStart) => {
     if (s.storyId && POSE_SEQUENCES.some((seq) => seq.id === s.storyId)) setPrompts(s.storyId);
     const pose = POSES.find((p) => p.id === s.poseId);
-    if (pose) void chooseGuide(pose).then((ok) => !ok && setPicker(true));
+    if (!pose) return;
+    setShowPoses(true);
+    if (canUse(pose)) chooseGuide(pose);
+    else toast(`${pose.title} is a Pro pose. The free poses are ready below, or get Pro for all of them.`);
   });
   useEffect(() => {
     // Runs once per "Try it" link, which arrives from the URL after mount.
@@ -329,7 +304,8 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
   async function shoot(seconds = timer) {
     const video = videoRef.current;
     if (!video || !ready || shooting) return;
-    const queue = mode === "all" ? targets : targets.slice(0, 1);
+    // With a pose photo up, each press takes one picture to copy it in.
+    const queue = mode === "all" && !guidePose ? targets : targets.slice(0, 1);
     if (queue.length === 0) return;
     abortRef.current = false;
     unlockSound();
@@ -404,15 +380,15 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
           <div className="capture-tools">
             <button
               type="button"
-              className={`icon-btn guide-btn${guidePose || picker ? " on" : ""}`}
-              aria-pressed={picker}
-              aria-controls="guide-picker"
-              onClick={openPicker}
+              className={`icon-btn guide-btn${guidePose || showPoses ? " on" : ""}`}
+              aria-pressed={showPoses}
+              aria-controls="pose-picker"
+              onClick={() => setShowPoses((v) => !v)}
               disabled={shooting}
-              title="Pose guide"
+              title={showPoses ? "Hide poses" : "Show poses"}
             >
               <Icon name="guide" />
-              <span className="visually-hidden">Pose guide</span>
+              <span className="visually-hidden">{showPoses ? "Hide poses" : "Show poses"}</span>
             </button>
             <button
               type="button"
@@ -495,7 +471,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
               {error}
             </p>
           ) : (
-            <div className="capture-view" {...(picker || more || guidePose ? {} : filterSwipe)}>
+            <div className="capture-view" {...(more || guidePose ? {} : filterSwipe)}>
               <video
                 ref={videoRef}
                 playsInline
@@ -514,8 +490,8 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
               )}
               {portrait === "loading" && <div className="guide-chip portrait-chip">Getting portrait mode ready…</div>}
               {grid && <div className="capture-grid" aria-hidden="true" />}
-              {guidePose && <PoseOverlay poseId={guidePose.id} fit={fit} onFit={setFit} adjustable={!shooting && !picker} />}
-              {guidePose && !shooting && !picker && (
+              {guidePose && <PoseOverlay poseId={guidePose.id} fit={fit} onFit={setFit} adjustable={!shooting} />}
+              {guidePose && !shooting && (
                 <div className="guide-chip pose-panel">
                   <div className="pose-panel-head">
                     <span>
@@ -538,17 +514,6 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
                     disabled={!ready || targets.length === 0}
                   >
                     Start {timer || 3}s timer
-                  </button>
-                </div>
-              )}
-              {ready && !guidePose && !picker && !shooting && !more && !poseTipDismissed && (
-                <div className="guide-chip pose-tip">
-                  <button type="button" className="btn-link" onClick={openPicker}>
-                    <Icon name="guide" size={16} />
-                    Not sure how to pose? Try a pose guide
-                  </button>
-                  <button type="button" className="icon-btn" onClick={() => setPoseTipDismissed(true)} aria-label="Hide pose tip">
-                    <Icon name="close" size={14} />
                   </button>
                 </div>
               )}
@@ -583,78 +548,65 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
                   )}
                 </div>
               )}
-              {picker && (
-                <div id="guide-picker" className="guide-picker" role="dialog" aria-label="Choose a pose guide">
-                  <div className="guide-picker-head">
-                    <div>
-                      <h3>Pose guide</h3>
-                      <p>
-                        Pick a pose and copy the photo. You can move, resize and fade it.
-                        {!isPro && (
-                          <>
-                            {" "}
-                            Booth classics are free; the rest are Pro.
-                            {triesLeft !== null && (
-                              <>
-                                {" "}
-                                <strong>{triesLeft > 0 ? `${triesLeft} free Pro tr${triesLeft === 1 ? "y" : "ies"} left.` : "Free Pro tries used."}</strong>
-                              </>
-                            )}
-                          </>
-                        )}
-                      </p>
-                    </div>
-                    <button type="button" className="icon-btn" onClick={() => setPicker(false)} aria-label="Close pose guide">
-                      <Icon name="close" size={20} />
-                    </button>
-                  </div>
-                  {guideError && (
-                    <div className="guide-upsell" role="alert">
-                      <p>{guideError}</p>
-                      {triesLeft === 0 && (
-                        <button
-                          type="button"
-                          className="btn btn-small btn-primary"
-                          onClick={() => {
-                            cancel();
-                            onNeedPro("Pose guides are part of Pro.");
-                          }}
-                        >
-                          Get Pro
-                        </button>
-                      )}
-                    </div>
-                  )}
-                  <div className="guide-groups">
-                    {POSE_GROUPS.map((g) => (
-                      <section key={g.id}>
-                        <h4>{g.name}</h4>
-                        <div className="guide-list">
-                          {POSES.filter((p) => p.group === g.id && POSE_PHOTOS[p.id]).map((p) => (
-                            <button
-                              key={p.id}
-                              type="button"
-                              className={`guide-option${guidePose?.id === p.id ? " on" : ""}`}
-                              onClick={() => chooseGuide(p)}
-                              disabled={unlocking}
-                            >
-                              <PoseThumb poseId={p.id} />
-                              <span>{p.title}</span>
-                              {!isPro && !isFreeGuide(p.id) && <span className="guide-pro">Pro</span>}
-                            </button>
-                          ))}
-                        </div>
-                      </section>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
           )}
           <p className="visually-hidden" aria-live="assertive">
             {announce}
           </p>
         </div>
+
+        {showPoses && (
+          <div id="pose-picker" ref={posesRef} className="pose-picker" role="radiogroup" aria-label="Pose to copy">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={!guidePose}
+              className={`pose-pick${!guidePose ? " on" : ""}`}
+              onClick={() => chooseGuide(null)}
+              disabled={shooting}
+            >
+              <span className="pose-pick-thumb pose-pick-none" aria-hidden="true">
+                <Icon name="close" size={18} />
+              </span>
+              <span className="pose-pick-name">No pose</span>
+            </button>
+            {POSES.filter((p) => POSE_PHOTOS[p.id]).map((p) => {
+              const locked = !canUse(p);
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={guidePose?.id === p.id}
+                  className={`pose-pick${guidePose?.id === p.id ? " on" : ""}${locked ? " locked" : ""}`}
+                  onClick={() => chooseGuide(p)}
+                  disabled={shooting || locked}
+                  title={locked ? `${p.title}: a Pro pose` : p.title}
+                >
+                  <PoseThumb poseId={p.id} />
+                  <span className="pose-pick-name">{p.title}</span>
+                  {locked && <span className="guide-pro">Pro</span>}
+                </button>
+              );
+            })}
+            {!isPro && (
+              <button
+                type="button"
+                className="pose-pick pose-pick-pro"
+                onClick={() => {
+                  cancel();
+                  onNeedPro("Every pose is part of Pro.");
+                }}
+                disabled={shooting}
+              >
+                <span className="pose-pick-thumb pose-pick-none" aria-hidden="true">
+                  <Icon name="star" size={18} />
+                </span>
+                <span className="pose-pick-name">Get all poses</span>
+              </button>
+            )}
+          </div>
+        )}
 
         <div ref={filtersRef} className="capture-filters" role="radiogroup" aria-label="Photo look">
           {FILTERS.map((f) => (
@@ -696,7 +648,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
             className="shutter"
             onClick={() => shoot()}
             disabled={!ready || shooting || targets.length === 0}
-            aria-label={mode === "all" ? `Take ${targets.length} photos in a row` : "Take one photo"}
+            aria-label={mode === "all" && !guidePose ? `Take ${targets.length} photos in a row` : "Take one photo"}
           >
             {shooting && <span className="shutter-ring" />}
           </button>
@@ -724,7 +676,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
                   setMode("all");
                   showModeHint("all", timer);
                 }}
-                disabled={shooting || targets.length < 2}
+                disabled={shooting || targets.length < 2 || Boolean(guidePose)}
               />
               All{targets.length > 1 ? ` ${targets.length}` : ""}
             </label>
@@ -754,7 +706,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
 
 function PoseThumb({ poseId }: { poseId: string }) {
   return (
-    <span className="guide-thumb" aria-hidden="true">
+    <span className="pose-pick-thumb" aria-hidden="true">
       {/* eslint-disable-next-line @next/next/no-img-element -- static file in /public, already sized */}
       <img src={`/photos/poses/${poseId}.jpg`} alt="" width={720} height={540} loading="lazy" decoding="async" />
     </span>

@@ -155,10 +155,6 @@ export default function PrivacyPage() {
         <li>
           To prevent abuse we count requests per network address for a short time. Addresses are stored only as a scrambled hash and expire within the hour.
         </li>
-        <li>
-          Without Pro you get two free pose guides. To count them we keep the same scrambled hash of your network address with a number next to it for up to a
-          year. No photo, name or raw address is stored with it.
-        </li>
         <li>Camera access is used only while the camera window is open, and only to take photos into your strip.</li>
       </ul>
 

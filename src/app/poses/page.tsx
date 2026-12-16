@@ -18,8 +18,8 @@ export default function PosesPage() {
         <h1>Pose ideas</h1>
         <p className="muted">
           A few ideas for when you&apos;re not sure what to do in front of the camera, each with a real photo of the pose. Press <strong>Try it</strong> and the
-          booth&apos;s camera opens with that photo faded over your picture: move it, resize it, then start the timer and copy it. The booth classics are free;
-          the others are Pro, and everyone gets two free tries.
+          booth&apos;s camera opens with that photo faded over your picture: move it, resize it, then start the timer and copy it. Every pose is also in a row
+          under the camera, so you can switch without leaving. The booth classics are free; the others are Pro.
         </p>
       </header>
 

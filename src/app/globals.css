@@ -3322,103 +3322,6 @@ dialog.capture .shutter:active {
   white-space: nowrap;
 }
 
-.guide-picker {
-  position: absolute;
-  inset: 0.6rem;
-  z-index: var(--z-overlay);
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  padding: 1rem;
-  border-radius: 16px;
-  background: rgb(18 18 18 / 0.92);
-  color: #fff;
-  backdrop-filter: blur(10px);
-  animation: dialogIn 0.25s ease both;
-  overflow: hidden;
-}
-.guide-picker-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-}
-.guide-picker h3 {
-  margin: 0 0 0.2rem;
-  font-size: 1.05rem;
-  color: #fff;
-}
-.guide-picker p {
-  margin: 0;
-  font-size: 0.85rem;
-  color: rgb(255 255 255 / 0.75);
-}
-.guide-groups {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  min-height: 0;
-}
-.guide-groups h4 {
-  margin: 0.8rem 0 0.4rem;
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: rgb(255 255 255 / 0.6);
-}
-.guide-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 0.5rem;
-}
-.guide-option {
-  display: grid;
-  gap: 0.3rem;
-  padding: 0.4rem;
-  border: 1px solid rgb(255 255 255 / 0.12);
-  border-radius: 10px;
-  background: rgb(255 255 255 / 0.04);
-  color: inherit;
-  font: inherit;
-  font-size: 0.75rem;
-  text-align: center;
-  cursor: pointer;
-  transition:
-    border-color 0.2s ease,
-    background-color 0.2s ease;
-}
-.guide-option:hover {
-  background: rgb(255 255 255 / 0.1);
-}
-.guide-option.on {
-  border-color: #ffd84d;
-}
-.guide-thumb {
-  display: block;
-  aspect-ratio: 4 / 3;
-  border-radius: 6px;
-  overflow: hidden;
-  background: rgb(255 255 255 / 0.06);
-}
-.guide-thumb img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.guide-upsell {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  padding: 0.6rem 0.8rem;
-  border-radius: 10px;
-  background: rgb(255 216 77 / 0.14);
-}
-.guide-upsell p {
-  color: #fff;
-  flex: 1;
-}
-
 .pro-items {
   padding: 1rem;
   border-radius: 14px;
@@ -3708,9 +3611,6 @@ html[data-scrolled] .site-header::before {
 .countdown {
   z-index: 4;
 }
-.guide-picker {
-  z-index: 5;
-}
 .flash {
   z-index: 6;
 }
@@ -3768,9 +3668,6 @@ html[data-scrolled] .site-header::before {
   margin-top: 0.9rem;
 }
 
-.guide-option {
-  position: relative;
-}
 .guide-pro {
   position: absolute;
   top: 0.55rem;
@@ -4350,11 +4247,12 @@ dialog.viewer::backdrop {
     font-size: 0.85rem;
     text-shadow: 0 1px 6px rgb(0 0 0 / 0.6);
   }
-  .guide-picker {
-    top: calc(6rem + env(safe-area-inset-top));
-  }
-  .guide-chip.portrait-chip {
+  .guide-chip.portrait-chip,
+  .guide-chip.pose-panel {
     top: calc(6.5rem + env(safe-area-inset-top));
+  }
+  .pose-picker {
+    padding-inline: 0.75rem;
   }
 }
 @media (max-height: 520px) and (orientation: landscape) {
@@ -4383,6 +4281,7 @@ dialog.viewer::backdrop {
     order: 0;
   }
   .capture-filters,
+  .pose-picker,
   .capture-more {
     display: none;
   }
@@ -4622,33 +4521,6 @@ dialog.viewer::backdrop {
   .wizard-body .divider {
     margin: 0.2rem 0;
   }
-}
-
-.pose-tip {
-  width: auto;
-  max-width: 92%;
-  padding: 0.25rem 0.3rem 0.25rem 0.8rem;
-  border-radius: 999px;
-}
-.pose-tip .btn-link {
-  min-height: 0;
-  padding: 0;
-  background: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: #fff;
-  font-size: 0.85rem;
-  text-decoration: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pose-tip .icon-btn {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  background: none;
 }
 
 .retake-bar > span {
@@ -7042,6 +6914,94 @@ body:has(.account-sheet) .feedback {
 }
 .pose-panel-start {
   align-self: center;
+}
+/* The pose controls sit at the top of the camera, clear of the face and the shutter. */
+.guide-chip.pose-panel {
+  top: 0.8rem;
+  bottom: auto;
+}
+
+/* ---------- Pose row under the camera ---------- */
+
+.pose-picker {
+  display: flex;
+  gap: 0.5rem;
+  justify-self: center;
+  width: min(100%, 56rem);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: 0.15rem 1.5rem;
+  scroll-snap-type: x proximity;
+  mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent);
+}
+.pose-picker::-webkit-scrollbar {
+  display: none;
+}
+.pose-pick {
+  position: relative;
+  flex: none;
+  display: grid;
+  gap: 0.25rem;
+  width: 4.75rem;
+  padding: 0.25rem;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.05);
+  color: #fff;
+  font: inherit;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  scroll-snap-align: center;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+.pose-pick:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.1);
+}
+.pose-pick.on {
+  border-color: #ffd84d;
+  background: rgb(255 216 77 / 0.12);
+}
+.pose-pick:disabled {
+  cursor: not-allowed;
+}
+.pose-pick.locked .pose-pick-thumb {
+  opacity: 0.55;
+}
+.pose-pick.locked .pose-pick-name {
+  color: rgb(255 255 255 / 0.6);
+}
+.pose-pick .guide-pro {
+  top: 0.4rem;
+  right: 0.4rem;
+}
+.pose-pick-thumb {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.08);
+}
+.pose-pick-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pose-pick-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pose-pick-pro .pose-pick-none {
+  background: rgb(255 216 77 / 0.18);
+  color: #ffd84d;
 }
 @media (prefers-reduced-motion: reduce) {
   .pose-overlay {
