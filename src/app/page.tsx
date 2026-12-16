@@ -44,13 +44,14 @@ const structuredData = {
       "@id": `${base}/#website`,
       url: `${base}/`,
       name: "Side by Side",
-      alternateName: ["Side by Side photo booth", "SidebySide"],
+      alternateName: ["Side by Side Photobooth", "Side by Side photo booth", "SidebySide", "sidebyside.machonelabs.com"],
       publisher: { "@id": "https://machonelabs.com/#organization" },
     },
     {
       "@type": "WebApplication",
       "@id": `${base}/#app`,
       name: "Side by Side",
+      alternateName: ["Side by Side Photobooth", "Side by Side photo booth"],
       url: `${base}/`,
       description: site.description,
       applicationCategory: "MultimediaApplication",
@@ -86,6 +87,7 @@ export default function Home() {
       {/* Intro */}
       <section className="page hero" aria-labelledby="hero-title">
         <div>
+          <p className="eyebrow">Side by Side photobooth</p>
           <h1 id="hero-title">{copy.hero.title}</h1>
           <p className="lede">{t(copy.hero.lede)}</p>
           <div className="btn-row">

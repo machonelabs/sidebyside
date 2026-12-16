@@ -39,12 +39,14 @@ const siteUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Side by Side: free online photo booth, together or far apart",
+    default: "Side by Side Photobooth: free online photo booth, together or far apart",
     template: "%s · Side by Side",
   },
   description: site.description,
   applicationName: "Side by Side",
   keywords: [
+    "side by side photobooth",
+    "side by side photo booth",
     "online photo booth",
     "free online photo booth",
     "virtual photo booth",
@@ -63,7 +65,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Side by Side", statusBarStyle: "default" },
   openGraph: {
     siteName: "Side by Side",
-    title: "Side by Side: free online photo booth, together or far apart",
+    title: "Side by Side Photobooth: free online photo booth, together or far apart",
     description: "Make photo-booth strips on your phone or laptop, together or with someone far away. Download or print them at true size. Free, no app.",
     type: "website",
     locale: "en_US",
@@ -71,7 +73,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Side by Side: free online photo booth",
+    title: "Side by Side Photobooth: free online photo booth",
     description: "Photo-booth strips on your phone or laptop, together or far apart. Free, no app.",
     images: ["/og.jpg"],
   },
