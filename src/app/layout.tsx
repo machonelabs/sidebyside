@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@/components/Analytics";
 import { PartnerCode } from "@/components/PartnerCode";
+import { CheckoutAfterSignIn } from "@/components/CheckoutAfterSignIn";
 import { Suspense } from "react";
 import { Caveat, DM_Mono, Fraunces, Instrument_Sans, Nunito, Pacifico, Permanent_Marker } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
@@ -157,6 +158,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <UsageBeacon />
             </Suspense>
             <HeaderScroll />
+            <CheckoutAfterSignIn />
           </Providers>
         </AccountShell>
         <ServiceWorker />

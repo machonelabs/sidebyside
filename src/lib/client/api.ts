@@ -113,6 +113,30 @@ export const myDataApi = {
   remove: () => request<{ deleted: true; strips: number }>("/api/me/data", DELETE),
 };
 
+const CHECKOUT_AFTER_SIGN_IN = "sbs-checkout-after-signin";
+/** How long a "buy after signing in" intent lasts, so a later, unrelated sign-in doesn't open checkout. */
+const CHECKOUT_INTENT_MS = 15 * 60 * 1000;
+
+/** Remembers, in this tab only, that sign-in was opened by a Pro button. */
+function markCheckoutAfterSignIn(): void {
+  try {
+    sessionStorage.setItem(CHECKOUT_AFTER_SIGN_IN, String(Date.now()));
+  } catch {
+    /* storage blocked: they'll just land back on the page and tap again */
+  }
+}
+
+/** True once (and clears it) if this tab asked to buy Pro before signing in, within the last 15 minutes. */
+export function takeCheckoutAfterSignIn(): boolean {
+  try {
+    const at = Number(sessionStorage.getItem(CHECKOUT_AFTER_SIGN_IN));
+    sessionStorage.removeItem(CHECKOUT_AFTER_SIGN_IN);
+    return at > 0 && Date.now() - at < CHECKOUT_INTENT_MS;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Sends the buyer to Stripe Checkout. Resolves "redirect" when the browser is leaving for checkout,
  * or "signin" when it opened the sign-in window instead, so the caller can put its button back.
@@ -125,6 +149,7 @@ export async function startCheckout(): Promise<"redirect" | "signin"> {
     // Buying needs an account: open sign-in, and come back to the same page afterwards.
     const clerk = (window as unknown as { Clerk?: { openSignIn: (o: Record<string, unknown>) => void } }).Clerk;
     if (e instanceof ApiError && e.status === 401 && clerk) {
+      markCheckoutAfterSignIn();
       clerk.openSignIn({ forceRedirectUrl: window.location.href, signUpForceRedirectUrl: window.location.href });
       return "signin";
     }
