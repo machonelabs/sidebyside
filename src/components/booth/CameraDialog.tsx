@@ -10,7 +10,7 @@ import { FILTERS, filterCss, type FilterId } from "@/lib/filters";
 import { captureVideoFrame, type PreparedPhoto } from "@/lib/image";
 import { POSE_PHOTOS } from "@/content/posePhotos";
 import { Icon } from "../Icon";
-import { DEFAULT_FIT, PoseOverlay, PoseOverlayTools, type OverlayFit } from "./PoseOverlay";
+import { DEFAULT_FIT, PoseBar, PoseOverlay, type OverlayFit } from "./PoseOverlay";
 import { useToast } from "../Providers";
 import { isFreeGuide, POSE_SEQUENCES, POSES, randomPoses, type Pose } from "@/lib/poses";
 
@@ -491,30 +491,20 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
               {grid && <div className="capture-grid" aria-hidden="true" />}
               {guidePose && <PoseOverlay poseId={guidePose.id} fit={fit} onFit={setFit} adjustable={!shooting} />}
               {guidePose && !shooting && (
-                <div className="guide-chip pose-panel">
-                  <div className="pose-panel-head">
-                    <span>
-                      <strong>{guidePose.title}</strong> {guidePose.how}
-                    </span>
-                    <button type="button" className="btn-link" onClick={() => setGuidePose(null)}>
-                      Hide
-                    </button>
-                  </div>
-                  <p className="pose-panel-hint">Drag the photo to line it up with you. Pinch or scroll to resize.</p>
-                  <PoseOverlayTools fit={fit} onFit={setFit} />
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-small pose-panel-start"
-                    onClick={() => {
-                      const seconds = timer || 3;
-                      setTimer(seconds);
-                      void shoot(seconds);
-                    }}
-                    disabled={!ready || targets.length === 0}
-                  >
-                    Start {timer || 3}s timer
-                  </button>
-                </div>
+                <PoseBar
+                  title={guidePose.title}
+                  how={guidePose.how}
+                  fit={fit}
+                  onFit={setFit}
+                  seconds={timer || 3}
+                  canStart={ready && targets.length > 0}
+                  onStart={() => {
+                    const seconds = timer || 3;
+                    setTimer(seconds);
+                    void shoot(seconds);
+                  }}
+                  onHide={() => setGuidePose(null)}
+                />
               )}
               {count !== null && (
                 <div key={`count-${count}`} className="countdown" aria-hidden="true">

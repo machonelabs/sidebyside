@@ -4247,9 +4247,17 @@ dialog.viewer::backdrop {
     font-size: 0.85rem;
     text-shadow: 0 1px 6px rgb(0 0 0 / 0.6);
   }
-  .guide-chip.portrait-chip,
-  .guide-chip.pose-panel {
+  .guide-chip.portrait-chip {
     top: calc(6.5rem + env(safe-area-inset-top));
+  }
+  .pose-bar {
+    top: calc(5.75rem + env(safe-area-inset-top));
+    border-radius: 0;
+    gap: 0.2rem;
+    padding-left: 0.6rem;
+  }
+  .pose-bar-name {
+    max-width: 6.5rem;
   }
   .pose-picker {
     padding-inline: 0.75rem;
@@ -6873,139 +6881,142 @@ body:has(.account-sheet) .feedback {
 .pose-overlay-handle:active {
   cursor: grabbing;
 }
-.guide-chip.pose-panel {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.45rem;
-}
-.pose-panel-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-}
-.pose-panel-hint {
-  margin: 0;
-  font-size: 0.78rem;
-  color: rgb(255 255 255 / 0.72);
-}
-.pose-overlay-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 0.9rem;
-}
-.pose-overlay-tools .range-field {
+.pose-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
   display: flex;
   align-items: center;
-  gap: 0.45rem;
-  flex: 1 1 8rem;
+  gap: 0.35rem;
+  height: 2.5rem;
+  padding: 0 0.4rem 0 0.75rem;
+  border-radius: 16px 16px 0 0;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-size: 0.8rem;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  animation: fadeIn 0.25s ease both;
+}
+.pose-bar-name {
+  flex: 0 1 auto;
   min-width: 0;
-  font-size: 0.78rem;
+  max-width: 11rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: help;
 }
-.pose-overlay-tools .range-field > span {
-  font-size: inherit;
+.pose-bar-range {
+  flex: 1 1 6rem;
+  min-width: 3.5rem;
+  max-width: 9rem;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: rgb(255 255 255 / 0.85);
 }
-.pose-overlay-tools .range-field input {
+.pose-bar-range input {
   flex: 1;
   min-width: 0;
+  height: 24px;
 }
-.pose-overlay-tools .btn-link.on {
-  color: #ffd84d;
-}
-.pose-panel-start {
-  align-self: center;
-}
-/* The pose controls sit at the top of the camera, clear of the face and the shutter. */
-.guide-chip.pose-panel {
-  top: 0.8rem;
-  bottom: auto;
-}
-
-/* ---------- Pose row under the camera ---------- */
-
-.pose-picker {
-  display: flex;
-  gap: 0.5rem;
-  justify-self: center;
-  width: min(100%, 56rem);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  padding: 0.15rem 1.5rem;
-  scroll-snap-type: x proximity;
-  mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent);
-}
-.pose-picker::-webkit-scrollbar {
-  display: none;
-}
-.pose-pick {
-  position: relative;
+.pose-bar-btn {
   flex: none;
-  display: grid;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   gap: 0.25rem;
-  width: 4.75rem;
-  padding: 0.25rem;
-  border: 1px solid rgb(255 255 255 / 0.12);
-  border-radius: 10px;
-  background: rgb(255 255 255 / 0.05);
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.35rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
   color: #fff;
   font: inherit;
-  font-size: 0.7rem;
-  line-height: 1.2;
-  text-align: center;
+  font-weight: 600;
   cursor: pointer;
-  scroll-snap-align: center;
-  transition:
-    border-color 0.2s ease,
-    background-color 0.2s ease;
 }
-.pose-pick:hover:not(:disabled) {
-  background: rgb(255 255 255 / 0.1);
+.pose-bar-btn:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.14);
 }
-.pose-pick.on {
-  border-color: #ffd84d;
-  background: rgb(255 216 77 / 0.12);
-}
-.pose-pick:disabled {
-  cursor: not-allowed;
-}
-.pose-pick.locked .pose-pick-thumb {
-  opacity: 0.55;
-}
-.pose-pick.locked .pose-pick-name {
-  color: rgb(255 255 255 / 0.6);
-}
-.pose-pick .guide-pro {
-  top: 0.4rem;
-  right: 0.4rem;
-}
-.pose-pick-thumb {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 4 / 3;
-  border-radius: 6px;
-  overflow: hidden;
-  background: rgb(255 255 255 / 0.08);
-}
-.pose-pick-thumb img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.pose-pick-name {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.pose-pick-pro .pose-pick-none {
-  background: rgb(255 216 77 / 0.18);
+.pose-bar-btn.on {
   color: #ffd84d;
 }
+.pose-bar-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.pose-bar-start {
+  margin-left: auto;
+  padding: 0 0.6rem;
+  background: #ffd84d;
+  color: #1c1c1c;
+}
+.pose-bar-start:hover:not(:disabled) {
+  background: #ffe27a;
+}
+
+/* Icon tooltips: shown on hover or keyboard focus, below the control. */
+.tip {
+  position: relative;
+}
+.tip[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  left: 50%;
+  z-index: 10;
+  width: max-content;
+  max-width: 15rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 6px;
+  background: rgb(20 20 20 / 0.92);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: normal;
+  text-align: left;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -2px);
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+.pose-bar-name.tip[data-tip]::after {
+  left: 0;
+  transform: translateY(-2px);
+}
+.pose-bar > :last-child.tip[data-tip]::after {
+  left: auto;
+  right: 0;
+  transform: translateY(-2px);
+}
+.tip[data-tip]:hover::after,
+.tip[data-tip]:focus-visible::after,
+.tip[data-tip]:focus-within::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.pose-bar-name.tip[data-tip]:hover::after,
+.pose-bar-name.tip[data-tip]:focus-visible::after,
+.pose-bar > :last-child.tip[data-tip]:hover::after,
+.pose-bar > :last-child.tip[data-tip]:focus-visible::after {
+  transform: none;
+}
 @media (prefers-reduced-motion: reduce) {
-  .pose-overlay {
+  .pose-overlay,
+  .pose-bar {
     animation: none;
+  }
+  .tip[data-tip]::after {
+    transition: none;
   }
 }
 .album-limit {

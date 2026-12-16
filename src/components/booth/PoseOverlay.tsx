@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { POSE_PHOTOS } from "@/content/posePhotos";
+import { Icon } from "../Icon";
 
 /** Where the pose photo sits over the camera: offsets are % of the view, scale 1 fills it. */
 export interface OverlayFit {
@@ -109,12 +110,50 @@ export function PoseOverlay({
   );
 }
 
-/** Sliders and buttons for the overlay, shown in the camera's pose panel. */
-export function PoseOverlayTools({ fit, onFit }: { fit: OverlayFit; onFit: (f: OverlayFit) => void }) {
+/** Small line icons for the bar that the shared icon set doesn't have. */
+const FadeIcon = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="1.8" />
+    <path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" />
+  </svg>
+);
+const TimerIcon = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+    <circle cx="12" cy="13.5" r="7.5" />
+    <path d="M12 13.5V9.5M9.5 2.75h5M18.5 6.5l1.25-1.25" />
+  </svg>
+);
+
+/**
+ * One thin row across the top of the camera: the pose name, size and fade sliders,
+ * flip, reset, the timer and hide. Every control is an icon with a tooltip.
+ */
+export function PoseBar({
+  title,
+  how,
+  fit,
+  onFit,
+  seconds,
+  onStart,
+  canStart,
+  onHide,
+}: {
+  title: string;
+  how: string;
+  fit: OverlayFit;
+  onFit: (f: OverlayFit) => void;
+  seconds: number;
+  onStart: () => void;
+  canStart: boolean;
+  onHide: () => void;
+}) {
   return (
-    <div className="pose-overlay-tools">
-      <label className="range-field">
-        <span>Size</span>
+    <div className="pose-bar" role="toolbar" aria-label={`Pose: ${title}`}>
+      <span className="pose-bar-name tip" data-tip={`${how} Drag the photo to line it up; pinch or scroll to resize.`} tabIndex={0}>
+        {title}
+      </span>
+      <label className="pose-bar-range tip" data-tip="Size">
+        <Icon name="expand" size={16} />
         <input
           type="range"
           min={MIN_SCALE * 100}
@@ -125,8 +164,8 @@ export function PoseOverlayTools({ fit, onFit }: { fit: OverlayFit; onFit: (f: O
           aria-label="Pose photo size"
         />
       </label>
-      <label className="range-field">
-        <span>Fade</span>
+      <label className="pose-bar-range tip" data-tip="Fade">
+        <FadeIcon />
         <input
           type="range"
           min={10}
@@ -137,11 +176,38 @@ export function PoseOverlayTools({ fit, onFit }: { fit: OverlayFit; onFit: (f: O
           aria-label="Pose photo visibility"
         />
       </label>
-      <button type="button" className={`btn-link${fit.flip ? " on" : ""}`} aria-pressed={fit.flip} onClick={() => onFit({ ...fit, flip: !fit.flip })}>
-        Flip
+      <button
+        type="button"
+        className={`pose-bar-btn tip${fit.flip ? " on" : ""}`}
+        data-tip="Flip photo"
+        aria-label="Flip pose photo"
+        aria-pressed={fit.flip}
+        onClick={() => onFit({ ...fit, flip: !fit.flip })}
+      >
+        <Icon name="mirror" size={18} />
       </button>
-      <button type="button" className="btn-link" onClick={() => onFit({ ...DEFAULT_FIT, opacity: fit.opacity })}>
-        Reset
+      <button
+        type="button"
+        className="pose-bar-btn tip"
+        data-tip="Reset size and position"
+        aria-label="Reset pose photo size and position"
+        onClick={() => onFit({ ...DEFAULT_FIT, opacity: fit.opacity })}
+      >
+        <Icon name="recenter" size={18} />
+      </button>
+      <button
+        type="button"
+        className="pose-bar-btn pose-bar-start tip"
+        data-tip={`Take one photo after a ${seconds}s countdown`}
+        aria-label={`Start ${seconds} second timer`}
+        onClick={onStart}
+        disabled={!canStart}
+      >
+        <TimerIcon />
+        <span>{seconds}s</span>
+      </button>
+      <button type="button" className="pose-bar-btn tip" data-tip="Hide pose" aria-label="Hide pose photo" onClick={onHide}>
+        <Icon name="close" size={18} />
       </button>
     </div>
   );
