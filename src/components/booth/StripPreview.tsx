@@ -166,7 +166,7 @@ export function StripPreview({ state, role, onSelect, onPan, onDropFile, waterma
               top: `${(r.y / geometry.height) * 100}%`,
               width: `${(r.w / geometry.width) * 100}%`,
               height: `${(r.h / geometry.height) * 100}%`,
-              borderRadius: layout.shape === "circle" ? "50%" : layout.shape === "arch" ? "999px 999px 4px 4px" : undefined,
+              borderRadius: layout.shape === "circle" ? "50%" : layout.shape === "arch" ? "999px 999px 4px 4px" : layout.shape === "tv" ? "16% / 22%" : undefined,
             }}
             onClick={() => {
               if (drag.current?.moved) return;

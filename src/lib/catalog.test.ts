@@ -108,3 +108,33 @@ describe("poses", () => {
     expect(randomPoses(-1)).toHaveLength(0);
   });
 });
+
+describe("strip packs", () => {
+  it("every pack item belongs to a known pack and every pack has frames", async () => {
+    const { PACKS, packFrames, isPackId } = await import("./packs");
+    const { PACK_FRAMES, PACK_LAYOUTS } = await import("./packCatalog");
+    for (const f of [...PACK_FRAMES, ...PACK_LAYOUTS]) expect(isPackId(f.pack)).toBe(true);
+    for (const p of PACKS) expect(packFrames(p.id).length).toBeGreaterThan(0);
+    for (const f of PACK_FRAMES) expect(isFilterId(f.suggestedFilter)).toBe(true);
+  });
+  it("pack items have unique ids and are found by id", async () => {
+    const { ALL_FRAMES } = await import("./frames");
+    const { ALL_LAYOUTS } = await import("./layouts");
+    expect(new Set(ALL_FRAMES.map((f) => f.id)).size).toBe(ALL_FRAMES.length);
+    expect(new Set(ALL_LAYOUTS.map((l) => l.id)).size).toBe(ALL_LAYOUTS.length);
+    expect(getFrame("doom-hazard").pack).toBe("doomsday");
+    expect(getLayout("doom-monitors").pack).toBe("doomsday");
+    expect(isFrameId("doom-hazard")).toBe(true);
+    expect(isLayoutId("doom-monitors")).toBe(true);
+  });
+  it("locks paid packs unless Pro or bought, and hides packs that aren't live", async () => {
+    const { lockedPacksUsed } = await import("./packs");
+    const s = { frameId: "doom-hazard" };
+    const live = new Set(["doomsday"]);
+    expect(lockedPacksUsed(s, "classic-strip", { pro: false, owned: new Set(), live }).map((p) => p.id)).toEqual(["doomsday"]);
+    expect(lockedPacksUsed(s, "classic-strip", { pro: true, owned: new Set(), live })).toEqual([]);
+    expect(lockedPacksUsed(s, "classic-strip", { pro: false, owned: new Set(["doomsday"]), live })).toEqual([]);
+    expect(lockedPacksUsed({ frameId: "sweater-red" }, "classic-strip", { pro: false, owned: new Set(), live }).map((p) => p.id)).toEqual(["ugly-sweater"]);
+  });
+});
+

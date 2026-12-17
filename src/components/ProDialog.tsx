@@ -83,6 +83,9 @@ export function ProDialog({ open, onClose, reason, preview, children }: Props) {
               <strong>+{proFrames} frames,</strong> including every monthly drop
             </li>
             <li>
+              <strong>Every strip pack,</strong> including each new theme of the week
+            </li>
+            <li>
               <strong>Fonts, colours and words</strong> on your photos
             </li>
             <li>

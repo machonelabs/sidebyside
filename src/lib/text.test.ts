@@ -72,7 +72,7 @@ describe("new layouts and frames", () => {
     const { LAYOUTS } = await import("./layouts");
     for (const l of LAYOUTS) {
       expect(l.owners.includes("a") && l.owners.includes("b"), l.id).toBe(true);
-      expect(["rect", "arch", "circle", undefined]).toContain(l.shape);
+      expect(["rect", "arch", "circle", "tv", undefined]).toContain(l.shape);
     }
     expect(LAYOUTS.length).toBeGreaterThanOrEqual(14);
   });

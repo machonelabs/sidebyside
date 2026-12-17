@@ -1,3 +1,5 @@
+import { PACK_LAYOUTS } from "./packCatalog";
+
 /**
  * Layouts describe where the photo squares sit on a printed strip.
  * All geometry is expressed in inches so the same data drives the screen
@@ -37,9 +39,12 @@ export interface LayoutDef {
   splitLabel: { a: string; b: string };
   /** Window shape for every photo. Defaults to a (slightly rounded) rectangle. */
   shape?: CellShape;
+  /** The strip pack this layout comes in (packs.ts). Core layouts have none. */
+  pack?: string;
 }
 
-export type CellShape = "rect" | "arch" | "circle";
+/** "tv" is a rounded old-television screen. */
+export type CellShape = "rect" | "arch" | "circle" | "tv";
 
 /** Builds evenly spaced cells for a cols x rows grid, gaps included. */
 export function gridCells(cols: number, rows: number, gapFracX = 0.04, gapFracY = 0.03): Rect[] {
@@ -262,12 +267,15 @@ export const LAYOUTS: readonly LayoutDef[] = [
 
 export const DEFAULT_LAYOUT_ID = "classic-strip";
 
+/** Core layouts plus every layout that comes in a strip pack. */
+export const ALL_LAYOUTS: readonly LayoutDef[] = [...LAYOUTS, ...PACK_LAYOUTS];
+
 export function getLayout(id: string | null | undefined): LayoutDef {
-  return LAYOUTS.find((l) => l.id === id) ?? LAYOUTS[0];
+  return ALL_LAYOUTS.find((l) => l.id === id) ?? LAYOUTS[0];
 }
 
 export function isLayoutId(id: unknown): id is string {
-  return typeof id === "string" && LAYOUTS.some((l) => l.id === id);
+  return typeof id === "string" && ALL_LAYOUTS.some((l) => l.id === id);
 }
 
 /** Can this role edit this square? In a booth on one device, everyone can. */

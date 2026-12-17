@@ -6,6 +6,7 @@ import { getKV } from "@/server/kv";
 import { buyerEmail, codeForPayment, ensureLicense, revokeByPaymentIntent } from "@/server/license";
 import { sendTemplate } from "@/server/emails";
 import { paymentCompleted } from "@/server/paymentAudit";
+import { grantPack, isPaidPackCheckout, revokePackByPayment } from "@/server/packs";
 import { getStripe, isPaidProCheckout, paymentIntentId } from "@/server/stripe";
 
 const MAX_EVENT_BYTES = 512 * 1024;
@@ -33,11 +34,28 @@ export const POST = handle(async (req: Request) => {
     case "checkout.session.async_payment_succeeded": {
       const session = event.data.object;
       if (isPaidProCheckout(session)) await ensureLicense(kv, session.id, paymentIntentId(session), paymentCompleted(kv, session, null, "webhook"));
+      if (isPaidPackCheckout(session)) {
+        const granted = await grantPack(kv, session);
+        if (granted?.first) {
+          await audit(kv, {
+            category: "payment",
+            action: "pack.purchased",
+            user: granted.userId,
+            target: session.id,
+            detail: { pack: granted.packId, amount: session.amount_total ?? null, currency: session.currency ?? null, via: "webhook" },
+          });
+        }
+      }
       break;
     }
     case "charge.refunded": {
       const charge = event.data.object;
       const pi = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
+      const pack = pi && charge.refunded ? await revokePackByPayment(kv, pi) : null;
+      if (pack) {
+        await audit(kv, { category: "payment", action: "pack.refunded", actor: "stripe", target: pi!, detail: { pack: pack.packId, charge: charge.id, event: event.id } });
+        break;
+      }
       if (pi && charge.refunded && (await revokeByPaymentIntent(kv, pi))) {
         await audit(kv, {
           category: "payment",

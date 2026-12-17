@@ -1242,6 +1242,9 @@ table.compare,
 .layout-thumb.shape-arch span {
   border-radius: 999px 999px 1px 1px;
 }
+.layout-thumb.shape-tv span {
+  border-radius: 18% / 26%;
+}
 .frame-swatch {
   width: 62px;
   height: 82px;
@@ -7843,4 +7846,148 @@ dialog.capture {
   .capture-drawer-toggle svg {
     transition: none;
   }
+}
+
+/* ---------- Strip packs (Frame step) ---------- */
+.pack-row {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.15rem 0.1rem 0.5rem;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.pack-chip {
+  position: relative;
+  flex: 0 0 auto;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.2rem;
+  min-width: 84px;
+  max-width: 104px;
+  padding: 0.45rem 0.45rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  cursor: pointer;
+  scroll-snap-align: start;
+  text-align: center;
+}
+.pack-chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.pack-chip:has(input:checked) {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.pack-chip:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.pack-chip .frame-swatch {
+  width: 44px;
+  height: 58px;
+}
+.pack-chip-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.pack-chip:first-child {
+  justify-content: center;
+  align-content: center;
+}
+.pack-chip-price {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.pack-chip-price.locked {
+  color: var(--ink);
+  font-weight: 600;
+}
+.pack-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin-top: 0.35rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.pack-card p {
+  margin: 0.15rem 0 0;
+  font-size: 0.88rem;
+}
+.pack-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* ---------- Admin: strip packs ---------- */
+.admin-packs-week {
+  margin: 1.25rem 0 0.5rem;
+}
+.admin-packs {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+}
+.admin-pack {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+}
+.admin-pack-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  align-items: start;
+}
+.admin-pack-head h3 {
+  margin: 0;
+  font-size: 1.02rem;
+}
+.admin-pack-previews {
+  display: flex;
+  gap: 0.4rem;
+  align-items: end;
+  overflow-x: auto;
+}
+.admin-pack-previews canvas {
+  display: block;
+  height: 150px;
+  width: auto;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12);
+}
+.admin-pack-status {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: var(--surface-2);
+}
+.admin-pack-status.live {
+  background: #1f7a45;
+  color: #fff;
+}
+.admin-pack-status.hidden {
+  background: #8a2a2a;
+  color: #fff;
+}
+.admin-pack-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
 }

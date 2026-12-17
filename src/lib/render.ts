@@ -80,6 +80,24 @@ function shapePath(ctx: Ctx, r: Rect, shape: CellShape, radius: number) {
     ctx.closePath();
     return;
   }
+  if (shape === "tv") {
+    // An old television screen: very round corners, a slight bulge on every side.
+    const rad = Math.min(r.w, r.h) * 0.16;
+    const bx = r.w * 0.012;
+    const by = r.h * 0.012;
+    ctx.beginPath();
+    ctx.moveTo(r.x + rad, r.y);
+    ctx.quadraticCurveTo(r.x + r.w / 2, r.y - by, r.x + r.w - rad, r.y);
+    ctx.quadraticCurveTo(r.x + r.w, r.y, r.x + r.w, r.y + rad);
+    ctx.quadraticCurveTo(r.x + r.w + bx, r.y + r.h / 2, r.x + r.w, r.y + r.h - rad);
+    ctx.quadraticCurveTo(r.x + r.w, r.y + r.h, r.x + r.w - rad, r.y + r.h);
+    ctx.quadraticCurveTo(r.x + r.w / 2, r.y + r.h + by, r.x + rad, r.y + r.h);
+    ctx.quadraticCurveTo(r.x, r.y + r.h, r.x, r.y + r.h - rad);
+    ctx.quadraticCurveTo(r.x - bx, r.y + r.h / 2, r.x, r.y + rad);
+    ctx.quadraticCurveTo(r.x, r.y, r.x + rad, r.y);
+    ctx.closePath();
+    return;
+  }
   roundedRectPath(ctx, r, radius);
 }
 
@@ -320,6 +338,115 @@ function drawPattern(ctx: Ctx, frame: FrameTheme, w: number, h: number, ppi: num
       for (let y = inset + pitch; y < h - inset - pitch / 2; y += pitch) {
         bulb(inset, y);
         bulb(w - inset, y);
+      }
+      break;
+    }
+    case "hazard": {
+      // Bands of diagonal warning tape across the top and bottom edges.
+      // Thin enough to stay inside the page margin, clear of the photos and the caption.
+      const band = Math.min(h * 0.022, 12 * u);
+      const step = 7 * u;
+      const tape = (y0: number) => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, y0, w, band);
+        ctx.clip();
+        ctx.globalAlpha = 1;
+        ctx.fillRect(0, y0, w, band);
+        ctx.fillStyle = frame.paper;
+        for (let x = -band; x < w + band; x += step * 2) {
+          ctx.beginPath();
+          ctx.moveTo(x, y0 + band);
+          ctx.lineTo(x + band, y0);
+          ctx.lineTo(x + band + step, y0);
+          ctx.lineTo(x + step, y0 + band);
+          ctx.fill();
+        }
+        ctx.restore();
+      };
+      tape(0);
+      tape(h - band);
+      // Faint grit across the rest of the page.
+      const n = Math.round((w * h) / (u * u * 120));
+      for (let i = 0; i < n; i++) {
+        ctx.globalAlpha = 0.06 + rand() * 0.08;
+        ctx.fillRect(rand() * w, rand() * h, u * (0.8 + rand()), u * (0.8 + rand()));
+      }
+      break;
+    }
+    case "scanlines": {
+      // CRT lines, a soft glow in the middle and a darker edge, like an old monitor.
+      const glow = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) * 0.7);
+      glow.addColorStop(0, frame.pattern2);
+      glow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.globalAlpha = 0.16;
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = frame.pattern2;
+      ctx.globalAlpha = 0.12;
+      const step = 4 * u;
+      for (let y = 0; y < h; y += step) ctx.fillRect(0, y, w, Math.max(1, step * 0.35));
+      const edge = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
+      edge.addColorStop(0, "rgba(0,0,0,0)");
+      edge.addColorStop(1, "rgba(0,0,0,0.55)");
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = edge;
+      ctx.fillRect(0, 0, w, h);
+      break;
+    }
+    case "aurora": {
+      // Wide soft colour bands, like a year-in-review card.
+      const colors = [frame.pattern2, "#ffb547", "#43e0c8", "#8b6cff"];
+      for (let i = 0; i < 5; i++) {
+        const cx = rand() * w;
+        const cy = rand() * h;
+        const r = Math.max(w, h) * (0.35 + rand() * 0.3);
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+        g.addColorStop(0, colors[i % colors.length]);
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.globalAlpha = 0.45;
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      }
+      break;
+    }
+    case "knit": {
+      // Rows of zigzag stitches and little snowflake crosses, like a holiday jumper.
+      const step = 14 * u;
+      ctx.lineWidth = 2.2 * u;
+      ctx.lineJoin = "round";
+      ctx.globalAlpha = 0.5;
+      for (let y = step, row = 0; y < h; y += step * 3, row++) {
+        ctx.beginPath();
+        for (let x = -step, k = 0; x < w + step; x += step / 2, k++) ctx.lineTo(x, y + (k % 2 ? step * 0.4 : 0));
+        ctx.stroke();
+        const cy = y + step * 1.6;
+        for (let x = (row % 2 ? step : 0) + step / 2; x < w; x += step * 2.4) {
+          const s = step * 0.35;
+          ctx.beginPath();
+          ctx.moveTo(x - s, cy);
+          ctx.lineTo(x + s, cy);
+          ctx.moveTo(x, cy - s);
+          ctx.lineTo(x, cy + s);
+          ctx.moveTo(x - s * 0.7, cy - s * 0.7);
+          ctx.lineTo(x + s * 0.7, cy + s * 0.7);
+          ctx.moveTo(x + s * 0.7, cy - s * 0.7);
+          ctx.lineTo(x - s * 0.7, cy + s * 0.7);
+          ctx.stroke();
+        }
+      }
+      break;
+    }
+    case "bubbles": {
+      // Rising champagne bubbles: thin rings, more of them toward the top.
+      const n = Math.round((w * h) / (u * u * 700));
+      ctx.lineWidth = 1.1 * u;
+      for (let i = 0; i < n; i++) {
+        const y = Math.pow(rand(), 1.6) * h;
+        ctx.globalAlpha = 0.35 + rand() * 0.5;
+        ctx.beginPath();
+        ctx.arc(rand() * w, y, (1.2 + rand() * 4) * u, 0, Math.PI * 2);
+        ctx.stroke();
       }
       break;
     }

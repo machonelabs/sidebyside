@@ -1,4 +1,5 @@
 import type { FilterId } from "./filters";
+import { PACK_FRAMES } from "./packCatalog";
 
 /** Background decorations, drawn procedurally so prints stay sharp at any size. */
 export type PatternId =
@@ -17,7 +18,12 @@ export type PatternId =
   | "confetti"
   | "halftone"
   | "plaid"
-  | "marquee";
+  | "marquee"
+  | "hazard"
+  | "scanlines"
+  | "aurora"
+  | "knit"
+  | "bubbles";
 
 export type CaptionFont = "display" | "hand" | "mono" | "script";
 
@@ -41,6 +47,8 @@ export interface FrameTheme {
   suggestedFilter: FilterId;
   /** Month the frame was released ("2026-12"), used for "New" badges and monthly drops. */
   drop?: string;
+  /** The strip pack this frame comes in (packs.ts). Core frames have none. */
+  pack?: string;
 }
 
 export const FRAMES: readonly FrameTheme[] = [
@@ -353,12 +361,15 @@ export const FRAMES: readonly FrameTheme[] = [
 
 export const DEFAULT_FRAME_ID = "milk";
 
+/** Core frames plus every frame that comes in a strip pack. */
+export const ALL_FRAMES: readonly FrameTheme[] = [...FRAMES, ...PACK_FRAMES];
+
 export function getFrame(id: string | null | undefined): FrameTheme {
-  return FRAMES.find((f) => f.id === id) ?? FRAMES[0];
+  return ALL_FRAMES.find((f) => f.id === id) ?? FRAMES[0];
 }
 
 export function isFrameId(id: unknown): id is string {
-  return typeof id === "string" && FRAMES.some((f) => f.id === id);
+  return typeof id === "string" && ALL_FRAMES.some((f) => f.id === id);
 }
 
 /**

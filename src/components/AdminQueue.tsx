@@ -9,12 +9,14 @@ import { AdminAudit } from "./AdminAudit";
 import { AdminEmails } from "./AdminEmails";
 import { AdminFeedback } from "./AdminFeedback";
 import { AdminInsights } from "./AdminInsights";
+import { AdminPacks } from "./AdminPacks";
 import { SetupCheckList } from "./SetupCheckList";
 import { SkeletonList } from "./Skeleton";
 
 const TABS = [
   { id: "overview", label: "Overview" },
   { id: "moderation", label: "Moderation" },
+  { id: "packs", label: "Strip packs" },
   { id: "feedback", label: "Feedback" },
   { id: "emails", label: "Emails" },
   { id: "audit", label: "Audit log" },
@@ -151,6 +153,7 @@ export function AdminQueue() {
       <div id="admin-panel" role="tabpanel" aria-labelledby={`admin-tab-${tab}`} className="admin-panel">
         {tab === "overview" && <AdminInsights />}
         {tab === "moderation" && <Moderation items={items} onRefresh={load} onDecide={decide} />}
+        {tab === "packs" && <AdminPacks />}
         {tab === "feedback" && <AdminFeedback />}
         {tab === "emails" && <AdminEmails />}
         {tab === "audit" && <AdminAudit />}

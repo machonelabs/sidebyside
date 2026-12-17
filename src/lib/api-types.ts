@@ -136,3 +136,10 @@ export interface FeedbackItem {
   page: string;
   createdAt: number;
 }
+
+/** GET /api/packs: live strip packs, packs this account bought, and whether it has Pro. */
+export interface PacksStatus {
+  live: string[];
+  owned: string[];
+  pro: boolean;
+}

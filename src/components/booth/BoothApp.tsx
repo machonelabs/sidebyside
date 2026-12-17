@@ -7,7 +7,8 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import type { SessionView, StripSettings } from "@/lib/api-types";
 import { getFrame, isFrameId } from "@/lib/frames";
 import { isFilterId } from "@/lib/filters";
-import { freeLayoutFor, freeSettingsPatch, proItemsUsed, type ProItemKind } from "@/lib/proItems";
+import { freeLayoutFor, freeSettingsPatch, packItemsUsed, proItemsUsed, type ProItemKind } from "@/lib/proItems";
+import { getPack } from "@/lib/packs";
 import { DEFAULT_CROP, type Crop } from "@/lib/geometry";
 import { PhotoError, prepareImageFile, type PreparedPhoto } from "@/lib/image";
 import { canEditSlot, getLayout, isLayoutId, slotsForRole, type Role } from "@/lib/layouts";
@@ -21,7 +22,7 @@ import { Icon } from "../Icon";
 import { ProDialog } from "../ProDialog";
 import { StripViewer } from "../StripViewer";
 import { usePro, useToast } from "../Providers";
-import { sessionApi } from "@/lib/client/api";
+import { BUY_PACK_PARAM, sessionApi, startPackCheckout, takePackAfterSignIn } from "@/lib/client/api";
 import { ApiError, errorText } from "@/lib/client/request";
 import { saveBooth } from "./boothStore";
 import { CameraDialog, type CameraStart } from "./CameraDialog";
@@ -36,6 +37,7 @@ import { ProItemsList } from "./ProItemsList";
 import { SharePanel } from "./SharePanel";
 import { boothReducer, filledCount, initialBoothState, usesPro, type BoothState } from "./state";
 import { StripPreview } from "./StripPreview";
+import { usePacks } from "./usePacks";
 import { track } from "@/lib/client/usage";
 
 export interface RemoteBooth {
@@ -117,7 +119,11 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
   const layout = getLayout(state.layoutId);
   // In local Apart mode we preview the split as the creator ("a").
   const role: Role | null = remote ? remote.role : mode === "apart" ? "a" : null;
-  const locked = usesPro(state) && !pro;
+  const packs = usePacks(pro);
+  const packItems = useMemo(() => (packs.loaded ? packItemsUsed(state.layoutId, state.settings, packs.access) : []), [packs.loaded, packs.access, state.layoutId, state.settings]);
+  const locked = (usesPro(state) && !pro) || packItems.length > 0;
+  /** The strip pack open in the Frame step (null shows every frame). */
+  const [packView, setPackView] = useState<string | null>(null);
 
   const stateRef = useRef(state);
   useEffect(() => {
@@ -181,9 +187,12 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
   useEffect(() => {
     if (remote) return;
     let cancelled = false;
+    const q = new URLSearchParams(window.location.search);
+    const fromPack = q.has("pack") || q.has(BUY_PACK_PARAM) || q.has("packerror");
     void takeHandoff().then((kept) => {
       if (cancelled || !kept) return;
       dispatch({ type: "replace", state: kept });
+      if (fromPack) return setTab("frame");
       setMode("apart");
       setTab("finish");
     });
@@ -492,11 +501,65 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
     [blockedInSharedBooth, pushSettings],
   );
 
-  const proItems = useMemo(() => (pro ? [] : proItemsUsed(state.layoutId, state.settings)), [pro, state.layoutId, state.settings]);
+  /** Buys one strip pack: sign-in first if needed, then Stripe. Photos already taken are kept for the return trip. */
+  const buyPack = useCallback(
+    async (packId: string) => {
+      try {
+        if (!remote && filledCount(stateRef.current) > 0) await keepBeforeSignIn();
+        await startPackCheckout(packId);
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 409) {
+          await packs.refresh();
+          toast(errorText(e, "You can already use this pack."), "success");
+          return;
+        }
+        toast(errorText(e, "Checkout couldn't start. Please try again."), "error");
+      }
+    },
+    [remote, keepBeforeSignIn, packs, toast],
+  );
+
+  /* ---------- Coming back from a pack checkout (?pack=…&bought=1), or from signing in to buy one (?buypack=…) ---------- */
+  const account = useAccount();
+  const packParams = useRef<URLSearchParams | null>(null);
+  useEffect(() => {
+    if (remote || packParams.current) return;
+    const q = new URLSearchParams(window.location.search);
+    packParams.current = q;
+    const packId = q.get("pack") ?? q.get(BUY_PACK_PARAM);
+    if (!packId && !q.has("packerror")) return;
+    // Tidy the address so a refresh or a copied link doesn't repeat any of this.
+    const rest = new URLSearchParams(q);
+    ["pack", "bought", "packerror", "tab", BUY_PACK_PARAM].forEach((k) => rest.delete(k));
+    window.history.replaceState(null, "", window.location.pathname + (rest.size ? `?${rest}` : "") + window.location.hash);
+    // The pack to open comes from the address, which only the browser can read.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setTab("frame");
+    const pack = getPack(packId);
+    if (pack) setPackView(pack.id);
+    if (q.get("bought") === "1" && pack) {
+      void packs.refresh();
+      toast(`The ${pack.name} pack is yours. Pick a frame from it.`, "success");
+      void celebrate(null);
+    } else if (q.has("packerror")) {
+      toast("That payment didn't go through, so nothing was charged.", "error");
+    }
+  }, [remote, packs, toast]);
+  const buyAfterSignIn = useRef(false);
+  useEffect(() => {
+    const packId = packParams.current?.get(BUY_PACK_PARAM);
+    if (!packId || buyAfterSignIn.current || !account.loaded || !account.signedIn) return;
+    buyAfterSignIn.current = true;
+    if (!takePackAfterSignIn(packId)) return;
+    toast("Signed in. Taking you to secure checkout…");
+    void buyPack(packId);
+  }, [account.loaded, account.signedIn, buyPack, toast]);
+
+  const proItems = useMemo(() => [...(pro ? [] : proItemsUsed(state.layoutId, state.settings)), ...packItems], [pro, state.layoutId, state.settings, packItems]);
 
   const canFixPro = useCallback(
     (kind: ProItemKind) => {
-      if (kind === "layout") return !remote;
+      if (kind === "layout" || kind === "packLayout") return !remote;
       if (remote?.role === "b") return kind === "labels";
       return true;
     },
@@ -506,7 +569,7 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
   const fixPro = useCallback(
     (kind: ProItemKind) => {
       const s = stateRef.current;
-      if (kind === "layout") {
+      if (kind === "layout" || kind === "packLayout") {
         dispatch({ type: "layout", layoutId: freeLayoutFor(s.layoutId) });
         return;
       }
@@ -540,6 +603,7 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
         setProReason(null);
         goTo(stepId);
       }}
+      onBuyPack={(id) => void buyPack(id)}
     />
   );
 
@@ -777,6 +841,7 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
                   <LayoutPicker
                     value={state.layoutId}
                     isPro={pro}
+                    packs={packs}
                     onChange={(id) => (photosLocked ? tellLocked() : dispatch({ type: "layout", layoutId: id }))}
                   />
                   <p className="status layout-blurb">{layout.blurb}</p>
@@ -812,7 +877,21 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
               )}
             </>
           )}
-          {tab === "frame" && <FramePanel settings={state.settings} onChange={changeSettings} isPro={pro} readOnly={remote?.role === "b"} />}
+          {tab === "frame" && (
+            <FramePanel
+              settings={state.settings}
+              onChange={changeSettings}
+              isPro={pro}
+              readOnly={remote?.role === "b"}
+              packs={packs}
+              pack={packView}
+              onPack={setPackView}
+              onBuyPack={(id) => void buyPack(id)}
+              onGetPro={() => setProReason("Pro includes every strip pack, including each new theme of the week, plus every Pro layout, frame and font.")}
+              layoutId={state.layoutId}
+              onUseLayout={remote ? undefined : (id) => (photosLocked ? tellLocked() : dispatch({ type: "layout", layoutId: id }))}
+            />
+          )}
           {tab === "text" && (
             <TextPanel
               state={state}
