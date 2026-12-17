@@ -3855,6 +3855,8 @@ dialog.viewer::backdrop {
 .viewer-stage {
   display: grid;
   place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
   overflow: hidden;
   touch-action: none;
   user-select: none;
@@ -3862,8 +3864,10 @@ dialog.viewer::backdrop {
   padding: 0.5rem;
 }
 .viewer-stage img {
+  /* Whole strip on screen: never taller than the space between the top bar and the caption. */
   max-width: 100%;
   max-height: 100%;
+  max-height: calc(100dvh - 8.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   object-fit: contain;
   transform-origin: center;
   will-change: transform;
