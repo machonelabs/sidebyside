@@ -55,7 +55,7 @@ describe("pro items", async () => {
     let settings = { ...base, filter: "digicam" as const, frameId: "milk", text: { ...DEFAULT_TEXT, color: "rose" } };
     const items = proItemsUsed("classic-strip", settings);
     expect(items.map((i) => i.kind)).toEqual(["filter", "color"]);
-    for (const it of items) if (it.kind !== "layout") settings = { ...settings, ...freeSettingsPatch(it.kind, settings) } as typeof settings;
+    for (const it of items) if (it.kind !== "layout" && it.kind !== "packLayout") settings = { ...settings, ...freeSettingsPatch(it.kind, settings) } as typeof settings;
     expect(proItemsUsed("classic-strip", settings)).toEqual([]);
     expect(settingsUsePro(settings, "classic-strip")).toBe(false);
   });
