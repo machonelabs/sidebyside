@@ -7963,6 +7963,22 @@ dialog.capture {
   align-items: end;
   overflow-x: auto;
 }
+.admin-pack-preview {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  font: inherit;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.admin-pack-preview:hover canvas,
+.admin-pack-preview:focus-visible canvas {
+  box-shadow: 0 0 0 2px var(--ink);
+}
 .admin-pack-previews canvas {
   display: block;
   height: 150px;

@@ -10,44 +10,75 @@ import { adminApi } from "@/lib/client/api";
 import { errorText } from "@/lib/client/request";
 import { useToast } from "./Providers";
 import { SkeletonList } from "./Skeleton";
+import { StripViewer } from "./StripViewer";
 
 type Status = "pending" | "live" | "hidden";
 
 const STATUS_LABEL: Record<Status, string> = { pending: "Waiting for approval", live: "Live", hidden: "Hidden" };
 
-/** One pack frame drawn on a real sample strip (the pack's own layout when it has one). */
-function PackPreview({ frame, layout, caption }: { frame: FrameTheme; layout: LayoutDef; caption: string }) {
+/** A pack frame on a real sample strip (the pack's own layout when it has one), drawn by the booth's renderer. */
+async function renderPackStrip(frame: FrameTheme, layout: LayoutDef, caption: string, ppi: number): Promise<HTMLCanvasElement> {
+  const { renderStripCanvas } = await import("./booth/exportStrip");
+  const sample = SAMPLE_STRIPS.find((s) => s.photos.length >= 4) ?? SAMPLE_STRIPS[0];
+  return renderStripCanvas(
+    {
+      layoutId: layout.id,
+      settings: normalizeSettings({ frameId: frame.id, filter: frame.suggestedFilter, caption }, layout),
+      slots: layout.cells.map((_, i) => {
+        const p = sample.photos[i % sample.photos.length];
+        return { url: samplePhotoUrl(p), crop: { x: p.focus?.x ?? 0.5, y: p.focus?.y ?? 0.5, zoom: 1 } };
+      }),
+    },
+    { ppi, watermark: false, date: new Date() },
+  );
+}
+
+interface Shown {
+  src: string;
+  alt: string;
+  caption: string;
+}
+
+/** Small preview; clicking it opens the strip full size. */
+function PackPreview({ frame, layout, caption, onOpen }: { frame: FrameTheme; layout: LayoutDef; caption: string; onOpen: (shown: Shown) => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const [opening, setOpening] = useState(false);
   useEffect(() => {
     let cancelled = false;
-    const sample = SAMPLE_STRIPS.find((s) => s.photos.length >= 4) ?? SAMPLE_STRIPS[0];
-    void (async () => {
-      const { renderStripCanvas } = await import("./booth/exportStrip");
-      const canvas = await renderStripCanvas(
-        {
-          layoutId: layout.id,
-          settings: normalizeSettings({ frameId: frame.id, filter: frame.suggestedFilter, caption }, layout),
-          slots: layout.cells.map((_, i) => {
-            const p = sample.photos[i % sample.photos.length];
-            return { url: samplePhotoUrl(p), crop: { x: p.focus?.x ?? 0.5, y: p.focus?.y ?? 0.5, zoom: 1 } };
-          }),
-        },
-        { ppi: 60, watermark: false, date: new Date() },
-      );
-      const el = ref.current;
-      if (cancelled || !el) return;
-      el.width = canvas.width;
-      el.height = canvas.height;
-      el.getContext("2d")?.drawImage(canvas, 0, 0);
-    })().catch(() => undefined);
+    renderPackStrip(frame, layout, caption, 60)
+      .then((canvas) => {
+        const el = ref.current;
+        if (cancelled || !el) return;
+        el.width = canvas.width;
+        el.height = canvas.height;
+        el.getContext("2d")?.drawImage(canvas, 0, 0);
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
   }, [frame, layout, caption]);
-  return <canvas ref={ref} aria-label={`${frame.name} frame`} title={`${frame.name}: ${frame.mood}`} />;
+
+  async function open() {
+    if (opening) return;
+    setOpening(true);
+    try {
+      const canvas = await renderPackStrip(frame, layout, caption, 200);
+      onOpen({ src: canvas.toDataURL("image/jpeg", 0.9), alt: `${frame.name} frame, ${layout.name} layout`, caption: `${frame.name}: ${frame.mood}` });
+    } finally {
+      setOpening(false);
+    }
+  }
+
+  return (
+    <button type="button" className="admin-pack-preview" onClick={() => void open()} aria-label={`Preview the ${frame.name} frame full size`} title={`${frame.name}: ${frame.mood}. Click to see it full size.`}>
+      <canvas ref={ref} aria-hidden="true" />
+      <span>{opening ? "Opening…" : frame.name}</span>
+    </button>
+  );
 }
 
-function PackCard({ pack, status, sold, onSet }: { pack: StripPack; status: Status; sold: number; onSet: (s: Status) => void }) {
+function PackCard({ pack, status, sold, onSet, onOpen }: { pack: StripPack; status: Status; sold: number; onSet: (s: Status) => void; onOpen: (shown: Shown) => void }) {
   const layouts = packLayouts(pack.id);
   const layout = layouts[0] ?? getLayout("classic-strip");
   return (
@@ -64,11 +95,11 @@ function PackCard({ pack, status, sold, onSet }: { pack: StripPack; status: Stat
       </div>
       <p style={{ margin: 0, fontSize: "0.9rem" }}>{pack.tagline}</p>
       <p className="muted" style={{ margin: 0, fontSize: "0.82rem" }}>
-        Why this week: {pack.topic}
+        Why this week: {pack.topic} Click a strip to see it full size.
       </p>
       <div className="admin-pack-previews">
         {packFrames(pack.id).map((f) => (
-          <PackPreview key={f.id} frame={f} layout={layout} caption={pack.caption ?? ""} />
+          <PackPreview key={f.id} frame={f} layout={layout} caption={pack.caption ?? ""} onOpen={onOpen} />
         ))}
       </div>
       <p className="muted" style={{ margin: 0, fontSize: "0.82rem" }}>
@@ -101,6 +132,7 @@ function PackCard({ pack, status, sold, onSet }: { pack: StripPack; status: Stat
  */
 export function AdminPacks() {
   const [data, setData] = useState<{ status: Record<string, Status>; sold: Record<string, number> } | null>(null);
+  const [shown, setShown] = useState<Shown | null>(null);
   const toast = useToast();
 
   const load = useCallback(async () => {
@@ -143,11 +175,12 @@ export function AdminPacks() {
           </h2>
           <div className="admin-packs">
             {PACKS.filter((p) => p.week === week).map((p) => (
-              <PackCard key={p.id} pack={p} status={data.status[p.id] ?? "pending"} sold={data.sold[p.id] ?? 0} onSet={(s) => void set(p, s)} />
+              <PackCard key={p.id} pack={p} status={data.status[p.id] ?? "pending"} sold={data.sold[p.id] ?? 0} onSet={(s) => void set(p, s)} onOpen={setShown} />
             ))}
           </div>
         </section>
       ))}
+      <StripViewer open={shown !== null} onClose={() => setShown(null)} src={shown?.src ?? null} alt={shown?.alt ?? ""} caption={shown?.caption} />
     </div>
   );
 }
