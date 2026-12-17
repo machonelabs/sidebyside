@@ -19,7 +19,7 @@ export const MAIL_FROM = () =>
   process.env.FEEDBACK_FROM_EMAIL?.trim() ||
   `${APP_NAME} <communications.sidebyside@machonelabs.com>`;
 
-export const siteUrl = () => env.appUrl ?? "https://sidebyside.machonelabs.com";
+export const siteUrl = () => env.appUrl ?? "https://sidebysidebooth.machonelabs.com";
 const abs = (path: string) => new URL(path, siteUrl()).href;
 
 export interface Email {

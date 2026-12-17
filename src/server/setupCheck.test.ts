@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { configChecks } from "./setupCheck";
 
-const host = "sidebyside.machonelabs.com";
+const host = "sidebysidebooth.machonelabs.com";
 const full = {
   NEXT_PUBLIC_APP_URL: `https://${host}`,
   BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_x",

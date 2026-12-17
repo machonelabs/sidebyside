@@ -44,7 +44,7 @@ const structuredData = {
       "@id": `${base}/#website`,
       url: `${base}/`,
       name: "Side by Side Booth",
-      alternateName: ["Side by Side Photobooth", "Side by Side photo booth", "Side by Side", "SidebySide", "sidebyside.machonelabs.com"],
+      alternateName: ["Side by Side Photobooth", "Side by Side photo booth", "Side by Side", "SidebySide", "sidebysidebooth.machonelabs.com", "sidebyside.machonelabs.com"],
       publisher: { "@id": "https://machonelabs.com/#organization" },
     },
     {
