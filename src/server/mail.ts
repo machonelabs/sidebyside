@@ -17,7 +17,7 @@ const COMPANY = "Mach One Labs";
 export const MAIL_FROM = () =>
   process.env.NOTIFY_FROM_EMAIL?.trim() ||
   process.env.FEEDBACK_FROM_EMAIL?.trim() ||
-  `${APP_NAME} <communications.sidebyside@machonelabs.com>`;
+  `${APP_NAME} <communications.sidebysidebooth@machonelabs.com>`;
 
 export const siteUrl = () => env.appUrl ?? "https://sidebysidebooth.machonelabs.com";
 const abs = (path: string) => new URL(path, siteUrl()).href;
