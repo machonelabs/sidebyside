@@ -104,6 +104,7 @@ function PackCard({ pack, status, sold, onSet, onOpen }: { pack: StripPack; stat
       </div>
       <p className="muted" style={{ margin: 0, fontSize: "0.82rem" }}>
         {packFrames(pack.id).length} frames{layouts.length ? ` + ${layouts.map((l) => `the ${l.name} layout`).join(", ")}` : ""}
+        {packFrames(pack.id).some((f) => f.animation) ? ". Frames with art animate on screen in the booth (embers, pulse, scanline); prints stay still." : ""}
       </p>
       <div className="admin-pack-actions">
         {status !== "live" && (

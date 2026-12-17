@@ -23,7 +23,9 @@ export type PatternId =
   | "scanlines"
   | "aurora"
   | "knit"
-  | "bubbles";
+  | "bubbles"
+  | "comic"
+  | "cracked";
 
 export type CaptionFont = "display" | "hand" | "mono" | "script";
 
@@ -49,6 +51,10 @@ export interface FrameTheme {
   drop?: string;
   /** The strip pack this frame comes in (packs.ts). Core frames have none. */
   pack?: string;
+  /** Artwork drawn over the pattern, behind the photos (titles, characters). */
+  decor?: "doom-cover" | "doom-villain" | "doom-heroes";
+  /** Motion shown over the on-screen preview only; prints and downloads stay still. */
+  animation?: "doom";
 }
 
 export const FRAMES: readonly FrameTheme[] = [

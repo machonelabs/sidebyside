@@ -46,6 +46,7 @@ export function FrameSwatch({ frame }: { frame: FrameTheme }) {
   return (
     <span className="frame-swatch" aria-hidden="true">
       <canvas ref={ref} />
+      {frame.animation && <span className={`frame-anim frame-anim-${frame.animation}`} />}
     </span>
   );
 }

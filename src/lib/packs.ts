@@ -31,7 +31,7 @@ export const PACKS: readonly StripPack[] = [
   {
     id: "doomsday",
     name: "Doomsday",
-    tagline: "Hazard tape, red alerts and a wall of old TV screens.",
+    tagline: "Comic-book covers, an original villain and heroes, animated on screen.",
     week: "2026-12-14",
     topic: "End-of-the-world blockbuster season: doomsday is everywhere on TikTok and Instagram this week.",
     price: "paid",

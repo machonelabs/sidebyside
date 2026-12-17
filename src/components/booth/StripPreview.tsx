@@ -137,6 +137,7 @@ export function StripPreview({ state, role, onSelect, onPan, onDropFile, waterma
         role="img"
         aria-label={`Preview of your ${layout.name.toLowerCase()} in the ${frame.name} frame. ${filled} of ${state.slots.length} squares filled.`}
       />
+      {frame.animation && <div className={`frame-anim frame-anim-${frame.animation}`} aria-hidden="true" />}
       {geometry.slots.map((cell, i) => {
         // Round windows: the clickable area is the circle's square, not the whole cell.
         const d = Math.min(cell.w, cell.h);

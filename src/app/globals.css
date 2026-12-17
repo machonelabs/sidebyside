@@ -8007,3 +8007,90 @@ dialog.capture {
   flex-wrap: wrap;
   gap: 0.4rem;
 }
+
+/* ---------- Animated frames: motion over the screen preview only (prints stay still) ---------- */
+.frame-anim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+/* Doomsday: embers rising, a slow red pulse at the edges, a scanline sweeping down, the odd flicker. */
+.frame-anim-doom {
+  box-shadow: inset 0 0 28px rgb(255 70 20 / 0.35);
+  animation: doom-pulse 2.6s ease-in-out infinite, doom-flicker 7s steps(1) infinite;
+}
+.frame-anim-doom::before {
+  content: "";
+  position: absolute;
+  inset: -40% 0 0;
+  background-image:
+    radial-gradient(1.6px 1.6px at 12% 30%, #ffb36b, transparent),
+    radial-gradient(1.2px 1.2px at 38% 70%, #ff7a1f, transparent),
+    radial-gradient(2px 2px at 64% 20%, #ffd28a, transparent),
+    radial-gradient(1.4px 1.4px at 82% 55%, #ff5a1f, transparent),
+    radial-gradient(1.2px 1.2px at 25% 90%, #ffb36b, transparent),
+    radial-gradient(1.8px 1.8px at 92% 85%, #ffd28a, transparent);
+  background-size: 140px 180px;
+  mix-blend-mode: screen;
+  opacity: 0.85;
+  animation: doom-embers 6s linear infinite;
+}
+.frame-anim-doom::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 18%;
+  top: -20%;
+  background: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.08) 45%, rgb(120 220 255 / 0.12) 50%, transparent);
+  mix-blend-mode: screen;
+  animation: doom-scan 4.5s linear infinite;
+}
+@keyframes doom-embers {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-180px);
+  }
+}
+@keyframes doom-scan {
+  from {
+    top: -20%;
+  }
+  to {
+    top: 110%;
+  }
+}
+@keyframes doom-pulse {
+  0%,
+  100% {
+    box-shadow: inset 0 0 18px rgb(255 70 20 / 0.2);
+  }
+  50% {
+    box-shadow: inset 0 0 42px rgb(255 70 20 / 0.5);
+  }
+}
+@keyframes doom-flicker {
+  0%,
+  91%,
+  93%,
+  100% {
+    background: transparent;
+  }
+  92% {
+    background: rgb(255 255 255 / 0.07);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .frame-anim-doom,
+  .frame-anim-doom::before,
+  .frame-anim-doom::after {
+    animation: none;
+  }
+  .frame-anim-doom::after {
+    display: none;
+  }
+}

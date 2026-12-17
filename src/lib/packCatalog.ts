@@ -9,7 +9,61 @@ import type { LayoutDef } from "./layouts";
  */
 
 export const PACK_FRAMES: readonly FrameTheme[] = [
-  /* ---------- Doomsday (paid) ---------- */
+  /* ---------- Doomsday (paid): original comic-book art, no studio characters or logos ---------- */
+  {
+    id: "doom-cover",
+    name: "Doomsday cover",
+    mood: "Comic-book cover: title, heroes, halftone",
+    pro: false,
+    pack: "doomsday",
+    paper: "#ffd400",
+    pattern2: "#e4002b",
+    ink: "#111111",
+    pattern: "comic",
+    matIn: 0.045,
+    matColor: "#111111",
+    radiusIn: 0,
+    captionFont: "display",
+    suggestedFilter: "vivid",
+    decor: "doom-cover",
+    animation: "doom",
+  },
+  {
+    id: "doom-harbinger",
+    name: "The Harbinger rises",
+    mood: "A horned giant looms over your photos",
+    pro: false,
+    pack: "doomsday",
+    paper: "#0c0614",
+    pattern2: "#ff5a1f",
+    ink: "#ffd9c2",
+    pattern: "cracked",
+    matIn: 0.02,
+    matColor: "#ff5a1f",
+    radiusIn: 0.02,
+    captionFont: "mono",
+    suggestedFilter: "cinema",
+    decor: "doom-villain",
+    animation: "doom",
+  },
+  {
+    id: "doom-last-stand",
+    name: "Last stand",
+    mood: "Heroes versus the Harbinger, cracked sky",
+    pro: false,
+    pack: "doomsday",
+    paper: "#06132b",
+    pattern2: "#4fd8ff",
+    ink: "#e6f7ff",
+    pattern: "cracked",
+    matIn: 0.03,
+    matColor: "#e6f7ff",
+    radiusIn: 0.01,
+    captionFont: "display",
+    suggestedFilter: "cool",
+    decor: "doom-heroes",
+    animation: "doom",
+  },
   {
     id: "doom-hazard",
     name: "Hazard tape",
@@ -42,23 +96,6 @@ export const PACK_FRAMES: readonly FrameTheme[] = [
     captionFont: "mono",
     suggestedFilter: "mono",
   },
-  {
-    id: "doom-red-alert",
-    name: "Red alert",
-    mood: "Sirens on, lights low",
-    pro: false,
-    pack: "doomsday",
-    paper: "#240404",
-    pattern2: "#ff3b30",
-    ink: "#ffd9d6",
-    pattern: "scanlines",
-    matIn: 0,
-    matColor: "#000000",
-    radiusIn: 0.04,
-    captionFont: "mono",
-    suggestedFilter: "cinema",
-  },
-
   /* ---------- Year rewind (free) ---------- */
   {
     id: "rewind-2026",
@@ -231,6 +268,26 @@ export const PACK_FRAMES: readonly FrameTheme[] = [
 ];
 
 export const PACK_LAYOUTS: readonly LayoutDef[] = [
+  {
+    id: "doom-comic",
+    name: "Comic cover",
+    blurb: "A comic-book page: a title band on top and four panels.",
+    pro: false,
+    pack: "doomsday",
+    widthIn: 4,
+    heightIn: 6,
+    marginIn: 0.2,
+    gapIn: 0.1,
+    footerIn: 0.62,
+    cells: [
+      { x: 0, y: 0.27, w: 0.6, h: 0.36 },
+      { x: 0.63, y: 0.27, w: 0.37, h: 0.36 },
+      { x: 0, y: 0.66, w: 0.37, h: 0.34 },
+      { x: 0.4, y: 0.66, w: 0.6, h: 0.34 },
+    ],
+    owners: ["a", "b", "b", "a"],
+    splitLabel: { a: "two big panels", b: "two small panels" },
+  },
   {
     id: "doom-monitors",
     name: "Emergency broadcast",

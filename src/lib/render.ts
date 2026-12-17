@@ -1,4 +1,5 @@
 import { applyFilter, type FilterId } from "./filters";
+import { burst, comicTitle, energyBolts, heroVolt, heroWren, villainHarbinger } from "./doomArt";
 import { seededRandom, type FrameTheme } from "./frames";
 import { computePageGeometry, coverSourceRect, type Crop } from "./geometry";
 import type { CellShape, LayoutDef, Rect } from "./layouts";
@@ -450,8 +451,121 @@ function drawPattern(ctx: Ctx, frame: FrameTheme, w: number, h: number, ppi: num
       }
       break;
     }
+    case "comic": {
+      // Comic halftone that grows toward the top, with speed lines bursting from the title area.
+      const step = 10 * u;
+      ctx.globalAlpha = 0.55;
+      for (let y = 0, row = 0; y < h + step; y += step, row++) {
+        for (let x = row % 2 ? step / 2 : 0; x < w + step; x += step) {
+          const t = 1 - y / h;
+          const r = step * (0.08 + 0.3 * t * t);
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = "#ffffff";
+      const cx = w / 2;
+      const cy = h * 0.1;
+      const rays = 36;
+      const reach = Math.hypot(w, h);
+      for (let i = 0; i < rays; i += 2) {
+        const a1 = (i / rays) * Math.PI * 2;
+        const a2 = ((i + 1) / rays) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(a1) * reach, cy + Math.sin(a1) * reach);
+        ctx.lineTo(cx + Math.cos(a2) * reach, cy + Math.sin(a2) * reach);
+        ctx.closePath();
+        ctx.fill();
+      }
+      break;
+    }
+    case "cracked": {
+      // A storm sky split by energy: a glow from above, then forked bolts.
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, frame.pattern2);
+      sky.addColorStop(0.35, "rgba(0,0,0,0)");
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = 1;
+      energyBolts(ctx, w, h, frame.pattern2, 4, u, rand);
+      // Drifting embers.
+      const n = Math.round((w * h) / (u * u * 1400));
+      for (let i = 0; i < n; i++) {
+        ctx.globalAlpha = 0.3 + rand() * 0.6;
+        ctx.beginPath();
+        ctx.arc(rand() * w, rand() * h, (0.6 + rand() * 1.6) * u, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
     case "none":
       break;
+  }
+  ctx.restore();
+}
+
+/**
+ * Artwork over the pattern and behind the photos: comic titles and our own characters (doomArt.ts).
+ * It fills the space above the first photo; layouts without that space get only what fits.
+ */
+function drawDecor(ctx: Ctx, frame: FrameTheme, g: ReturnType<typeof computePageGeometry>, fonts: FontSet, ppi: number) {
+  if (!frame.decor) return;
+  const rand = seededRandom(`${frame.id}:decor`);
+  const firstTop = Math.min(...g.slots.map((s) => s.y));
+  const band: Rect = { x: g.photoArea.x, y: g.margin * 0.45, w: g.photoArea.w, h: firstTop - g.margin * 0.45 - ppi * 0.05 };
+  const roomy = band.h > ppi * 0.55;
+  const title = (box: Rect) =>
+    comicTitle(ctx, "DOOMSDAY", box, fonts.body, frame.decor === "doom-cover" ? { top: "#fff27a", bottom: "#ff7a00", ink: "#111111" } : { top: "#ffffff", bottom: frame.pattern2, ink: "#05050a" });
+  const hero = { body: "#0b0b14", rim: frame.decor === "doom-heroes" ? frame.pattern2 : "#ffffff", glow: frame.decor === "doom-heroes" ? frame.pattern2 : "#4fd8ff" };
+  const villain = { body: "#070308", rim: "#ff5a1f", glow: "#ff3b1f", molten: "#ff7a1f" };
+  ctx.save();
+  switch (frame.decor) {
+    case "doom-villain": {
+      // The Harbinger fills the page; his horns and ember eyes sit in the band above the photos.
+      // Sized so horns, head and shoulders fit the band; the rest of him shows between the panels.
+      const vh = roomy ? band.h * 2.5 : g.height * 0.5;
+      const hornTop = roomy ? band.y + band.h * 0.04 : g.margin;
+      villainHarbinger(ctx, g.width / 2, hornTop + vh * 1.1, vh, villain, rand);
+      if (roomy) title({ x: band.x, y: band.y + band.h * 0.62, w: band.w, h: band.h * 0.38 });
+      break;
+    }
+    case "doom-cover": {
+      if (!roomy) break;
+      ctx.fillStyle = "#ffffff";
+      burst(ctx, band.x + band.w / 2, band.y + band.h * 0.5, band.h * 0.55, band.h * 0.36, 14, rand);
+      ctx.fill();
+      ctx.lineWidth = ppi * 0.02;
+      ctx.strokeStyle = "#111111";
+      ctx.stroke();
+      heroVolt(ctx, band.x + band.h * 0.34, band.y + band.h * 1.02, band.h * 0.98, hero);
+      heroWren(ctx, band.x + band.w - band.h * 0.4, band.y + band.h * 1.0, band.h * 0.9, hero, true);
+      title({ x: band.x + band.w * 0.22, y: band.y + band.h * 0.14, w: band.w * 0.56, h: band.h * 0.72 });
+      break;
+    }
+    case "doom-heroes": {
+      if (!roomy) break;
+      heroVolt(ctx, band.x + band.h * 0.4, band.y + band.h * 1.02, band.h, hero);
+      villainHarbinger(ctx, band.x + band.w - band.h * 0.55, band.y + band.h * 1.08, band.h * 1.1, villain, rand);
+      ctx.fillStyle = frame.pattern2;
+      burst(ctx, band.x + band.w / 2, band.y + band.h * 0.48, band.h * 0.4, band.h * 0.26, 12, rand);
+      ctx.globalAlpha = 0.9;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      title({ x: band.x + band.w * 0.2, y: band.y + band.h * 0.08, w: band.w * 0.6, h: band.h * 0.55 });
+      ctx.font = `900 ${band.h * 0.26}px ${fonts.marker}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineWidth = band.h * 0.04;
+      ctx.strokeStyle = "#05050a";
+      ctx.strokeText("LAST STAND", band.x + band.w / 2, band.y + band.h * 0.78);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText("LAST STAND", band.x + band.w / 2, band.y + band.h * 0.78);
+      break;
+    }
   }
   ctx.restore();
 }
@@ -521,6 +635,7 @@ export function renderStrip(ctx: Ctx, opts: RenderOptions): void {
   ctx.fillStyle = frame.paper;
   ctx.fillRect(0, 0, g.width, g.height);
   drawPattern(ctx, frame, g.width, g.height, ppi);
+  drawDecor(ctx, frame, g, opts.fonts, ppi);
 
   const shape: CellShape = layout.shape ?? "rect";
   g.slots.forEach((rect, i) => {
